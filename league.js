@@ -433,6 +433,7 @@ if (source) {
 
   // Hesap silinirken biten kampanyadaki kayıtlar da silinir; süren kampanyadakiler bitince silinebilir.
   globalThis.KelimeceLeague = {
+    rename: () => askName(null), // profilden
     async forget() {
       if (demo || !gift) return;
       const { attempt, win } = live.refs(gift);

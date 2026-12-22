@@ -27,9 +27,8 @@
     <button id="mode-abc" data-mode="abc" aria-label="Alfabe Turu"><span>Alfabe</span></button>
   </div>
   <nav aria-label="Menü">
-    <button id="open-account" class="icon" aria-label="Giriş yap" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 19.5c1.2-3.5 4-5 7.2-5s6 1.5 7.2 5"/></svg><span id="account-initial" aria-hidden="true"></span></button>
     <button id="open-league" class="icon" aria-label="Sıralama" hidden><svg viewBox="0 0 24 24"><path d="M7.5 4h9v6a4.5 4.5 0 0 1-9 0zM7.5 5.5H4c0 3 1.3 4.7 3.8 5M16.5 5.5H20c0 3-1.3 4.7-3.8 5M12 14.5V18M8.5 20h7"/></svg></button>
-    <button id="open-stats" class="icon" aria-label="Seviyen ve başarımların"><span class="level small" aria-hidden="true"></span></button>
+    <button id="open-stats" class="icon" aria-label="Profilin"><span class="avatar" aria-hidden="true"><span class="face"></span><b></b></span></button>
     <button id="open-settings" class="icon" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.6"/><circle cx="9" cy="16" r="2.6"/></svg></button>
   </nav>
 </header>
@@ -66,7 +65,7 @@
       <p id="result-text"></p>
       <p id="result-word"></p>
       <p id="result-note"></p>
-      <button id="result-xp" aria-label="Seviyen ve başarımların"><span class="level small"></span><span class="meter"><i></i></span><b id="gain"></b></button>
+      <button id="result-xp" aria-label="Profilin"><span class="level small"></span><span class="meter"><i></i></span><b id="gain"></b></button>
       <div class="actions">
         <button id="share" class="second">Sonucu paylaş</button>
         <button id="again" class="primary"></button>
@@ -92,7 +91,7 @@
   <p>Aynı harf cevapta birden çok kez geçebilir. I ile İ ayrı harflerdir; şapkalı harfler şapkasız yazılır (kâğıt → kağıt).</p>
   <p>Günlük moddaki kelime gece yarısı değişir ve o gün herkeste aynıdır. Beklemek istemezsen Sınırsız modda dilediğin kadar oyna.</p>
   <p><b>Alfabe Turu:</b> A’dan Z’ye 28 harf, beş dakika. İpucunu okuyup o harfle başlayan kelimeyi yaz, bilmiyorsan pas geç. Geçtiğin harflere oklarla ya da kaydırarak dönebilirsin. Harflerin altındaki noktayı unutsan da kabul edilir. Günün turu herkeste aynıdır.</p>
-  <p>Her oyun XP kazandırır. Seviyeni ve başarımlarını sağ üstteki seviye rozetinden görebilirsin.</p>
+  <p>Her oyun XP kazandırır. Seviyen, başarımların ve hesabın profilinde: sağ üstteki armana dokun.</p>
 </dialog>
 
 <dialog id="stats" aria-labelledby="stats-title">
@@ -105,25 +104,52 @@
     <span class="meter"><i></i></span>
     <p id="rank-left"></p>
   </div>
-  <div id="streak"></div>
   <div id="views" class="modes" role="group" aria-label="Bölüm">
+    <button type="button" data-view="home">Genel</button>
     <button type="button" data-view="badges">Başarımlar</button>
-    <button type="button" data-view="looks">Armalar</button>
     <button type="button" data-view="numbers">İstatistik</button>
   </div>
-  <div id="view-badges">
+  <div id="view-home">
+    <div id="stats-guest">
+      <p><b>Misafir olarak oynuyorsun</b><small>İlerlemen yalnızca bu cihazda duruyor. Giriş yaparsan kaybolmaz, her cihazında seninle gelir.</small></p>
+      <button id="stats-login" type="button" class="primary">Giriş yap</button>
+    </div>
+    <div id="streak"></div>
+    <div id="tiles"></div>
+    <section aria-labelledby="case-title">
+      <h3 id="case-title">Öne çıkanlar <button id="all-badges" type="button" class="link">Tümü</button></h3>
+      <div id="case"></div>
+      <ul id="nearest" class="badges"></ul>
+    </section>
+    <section aria-labelledby="looks-title">
+      <h3 id="looks-title">Armaların</h3>
+      <p id="look-count"></p>
+      <div id="looks"></div>
+    </section>
+    <section id="signed-in" aria-labelledby="signed-title" hidden>
+      <h3 id="signed-title">Hesap</h3>
+      <div class="row-line"><span><small>Görünen ad</small><b id="account-nick"></b></span><button id="edit-name" type="button" class="link"></button></div>
+      <div class="row-line"><span><small>E-posta</small><b id="account-email"></b></span></div>
+      <p class="privacy">İstatistiklerin ve günün oyunu hesabına kaydediliyor.</p>
+      <button id="sign-out" type="button" class="second wide-button">Çıkış yap</button>
+      <button id="delete-start" type="button" class="link">Hesabımı sil</button>
+    <form id="delete-form" hidden>
+      <p><b>Hesabın ve tüm istatistiklerin kalıcı olarak silinecek.</b> Devam etmek için kimliğini doğrula.</p>
+      <div id="delete-password-row"><label for="delete-password">Şifre</label><input id="delete-password" type="password" autocomplete="current-password"></div>
+      <div class="actions"><button id="delete-cancel" type="button" class="second">Vazgeç</button><button class="danger">Kalıcı olarak sil</button></div>
+    </form>
+      <p id="profile-message" role="status"></p>
+    </section>
+  </div>
+  <div id="view-badges" hidden>
     <p id="badge-count"></p>
-    <ul id="badges"></ul>
+    <ul id="badges" class="badges"></ul>
     <details>
       <summary>XP nasıl kazanılır?</summary>
       <table id="xp-table"></table>
       <p>* Alfabe antrenmanında.</p>
       <p>Sıralama ayrıdır: orada yalnızca günün kelimesi sayılır, böylece herkes eşit koşulda yarışır.</p>
     </details>
-  </div>
-  <div id="view-looks" hidden>
-    <p id="look-count"></p>
-    <div id="looks"></div>
   </div>
   <div id="view-numbers" hidden>
     <div id="stat-modes" class="modes" role="group" aria-label="Mod">
@@ -133,7 +159,6 @@
     </div>
     <div id="stats-body"></div>
   </div>
-  <p id="stats-guest">İlerlemen yalnızca bu cihazda saklanıyor. <button id="stats-login" class="link">Giriş yap</button>, her cihazında seninle gelsin.</p>
 </dialog>
 
 <dialog id="settings" aria-labelledby="settings-title">
@@ -211,17 +236,6 @@
     </form>
     <button id="forgot" type="button" class="link">Şifremi unuttum</button>
     <p class="privacy">Üye olmadan da oynayabilirsin. Üye olursan e-postan, Google kullanırsan adın da, oyun sonuçlarınla birlikte Google Firebase’de saklanır. Ad seçip sıralamaya katılırsan adın ve puanın herkese açık olur. Hesabını ve kayıtlarını istediğin an buradan silebilirsin; süren bir kampanyaya katıldıysan o kayıt kampanya bitene kadar kalır.</p>
-  </div>
-  <div id="signed-in" hidden>
-    <p><b id="account-name"></b><span id="account-email"></span></p>
-    <p>İstatistiklerin ve günün oyunu hesabına kaydediliyor. Başka bir cihazda giriş yaparsan kaldığın yerden devam edersin.</p>
-    <button id="sign-out" type="button" class="primary wide-button">Çıkış yap</button>
-    <button id="delete-start" type="button" class="link">Hesabımı sil</button>
-    <form id="delete-form" hidden>
-      <p><b>Hesabın ve tüm istatistiklerin kalıcı olarak silinecek.</b> Devam etmek için kimliğini doğrula.</p>
-      <div id="delete-password-row"><label for="delete-password">Şifre</label><input id="delete-password" type="password" autocomplete="current-password"></div>
-      <div class="actions"><button id="delete-cancel" type="button" class="second">Vazgeç</button><button class="danger">Kalıcı olarak sil</button></div>
-    </form>
   </div>
   <p id="account-message" role="status"></p>
 </dialog>

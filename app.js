@@ -29,7 +29,7 @@
 
   let game;          // save.daily ya da save.free
   let typed = '';
-  let busy = false;  // kutular dönerken giriş kapalı
+  let busy = false;  // kutular dönerken yeni tahmin gönderilemez ama harf yazılabilir
   const today = () => K.dayIndex(new Date());
   const won = () => game.guesses.at(-1) === game.answer;
   const over = () => won() || game.guesses.length === K.TRIES;
@@ -76,13 +76,21 @@
     return l;
   };
 
+  // Yazılan satır; sıradaki boş kutu belirgindir.
+  const activeLine = () => {
+    const l = line(typed);
+    l.children[typed.length]?.classList.add('next');
+    return l;
+  };
+
   function draw() {
     const rows = game.guesses.map((g) => line(g, K.score(g, game.answer)));
-    if (rows.length < K.TRIES) rows.push(line(typed));
+    if (rows.length < K.TRIES) rows.push(over() ? line() : activeLine());
     while (rows.length < K.TRIES) rows.push(line());
     $('board').replaceChildren(...rows);
     for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === save.mode);
     paintKeys();
+    paintSubmit();
     drawResult();
   }
 
@@ -97,25 +105,39 @@
     for (const k of document.querySelectorAll('.key[data-key]')) {
       const c = k.dataset.key;
       if (c.length > 1) continue;
-      k.className = `key ${best[c] || ''}`;
+      k.classList.remove('correct', 'present', 'absent');
+      if (best[c]) k.classList.add(best[c]);
       k.setAttribute('aria-label', K.upper(c) + (best[c] ? `, ${MARK_NAME[best[c]]}` : ''));
     }
   }
 
+  // Gönder düğmesi ne beklediğini kendisi söyler.
+  function paintSubmit() {
+    const left = K.LENGTH - typed.length;
+    const known = VALID.has(typed);
+    $('submit').textContent = left ? (typed ? `${left} harf daha` : 'Beş harf yaz') : known ? 'Tahmin et' : 'Listemizde yok';
+    $('submit').classList.toggle('ready', !left && known);
+  }
+
   function drawResult() {
-    $('result').hidden = !over();
-    $('keyboard').hidden = over();
-    $('keyboard').style.display = over() ? 'none' : '';
-    if (!over()) return;
-    const a = document.createElement('a');
-    a.href = `https://sozluk.gov.tr/?ara=${encodeURIComponent(game.answer)}`;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.textContent = 'TDK’de anlamına bak';
-    const b = document.createElement('b');
-    b.textContent = K.upper(game.answer);
-    $('result-text').replaceChildren(won() ? `${game.guesses.length}. denemede bildin: ` : 'Bu sefer olmadı. Cevap: ', b, ' · ', a);
-    $('result-action').textContent = save.mode === 'free' ? 'Yeni kelime' : 'Sonucu paylaş';
+    const done = over();
+    $('result').hidden = !done;
+    $('keyboard').classList.toggle('off', done);
+    $('keyboard').inert = done;
+    if (!done) return;
+    const daily = save.mode === 'daily';
+    const word = document.createElement('a');
+    word.href = `https://sozluk.gov.tr/?ara=${encodeURIComponent(game.answer)}`;
+    word.target = '_blank';
+    word.rel = 'noopener';
+    word.textContent = K.upper(game.answer);
+    word.setAttribute('aria-label', `${K.upper(game.answer)}, TDK’de anlamına bak`);
+    $('result-text').textContent = won() ? `${PRAISE[game.guesses.length - 1]} ${game.guesses.length}. denemede bildin` : 'Bu sefer olmadı, cevap şuydu';
+    $('result-word').replaceChildren(word);
+    if (daily) $('result-note').innerHTML = 'Yeni kelimeye <time id="countdown"></time>';
+    else $('result-note').textContent = 'Anlamı için kelimeye dokun';
+    $('again').textContent = daily ? 'Sınırsız oyna' : 'Yeni kelime';
+    tick();
   }
 
   let toastTimer;
@@ -134,14 +156,16 @@
   }
 
   function press(key) {
-    if (busy || over()) return;
-    if (key === 'enter') return submit();
-    if (key === 'back') typed = typed.slice(0, -1);
+    if (over()) return;
+    if (key === 'enter') return busy ? undefined : submit();
+    if (key === 'clear') typed = '';
+    else if (key === 'back') typed = typed.slice(0, -1);
     else if (typed.length < K.LENGTH) typed += key;
     else return;
     const row = $('board').children[game.guesses.length];
-    row.replaceWith(line(typed));
-    if (key !== 'back') $('board').children[game.guesses.length].children[typed.length - 1].classList.add('pop');
+    row.replaceWith(activeLine());
+    if (key.length === 1) $('board').children[game.guesses.length].children[typed.length - 1].classList.add('pop');
+    paintSubmit();
   }
 
   function reject(message) {
@@ -165,6 +189,7 @@
     const row = $('board').children[game.guesses.length];
     game.guesses.push(guess);
     typed = '';
+    paintSubmit();
     if (over()) {
       const day = save.mode === 'daily' ? game.day : null;
       save.stats[save.mode] = K.addResult(save.stats[save.mode], won(), game.guesses.length, day);
@@ -176,10 +201,10 @@
     if (!calm.matches) {
       marks.forEach((m, i) => {
         const t = row.children[i];
-        setTimeout(() => t.classList.add('flip'), i * 220);
-        setTimeout(() => t.classList.add(m), i * 220 + 250);
+        setTimeout(() => t.classList.add('flip'), i * 160);
+        setTimeout(() => t.classList.add(m), i * 160 + 200);
       });
-      await wait(4 * 220 + 520);
+      await wait(4 * 160 + 420);
     }
     busy = false;
     draw();
@@ -189,12 +214,25 @@
     }
     if (won()) {
       $('board').children[game.guesses.length - 1].classList.add('hop');
-      toast(PRAISE[game.guesses.length - 1]);
+      petals();
     }
-    if (save.mode === 'daily') {
-      await wait(1700);
-      if (save.mode === 'daily' && over() && !document.querySelector('dialog[open]')) openStats();
+  }
+
+  // Kazanınca lale yaprakları dökülür.
+  function petals() {
+    if (calm.matches) return;
+    const box = document.createElement('div');
+    box.id = 'petals';
+    box.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 28; i++) {
+      const p = document.createElement('i');
+      const r = Math.random;
+      p.style.cssText = `left:${r() * 100}%;--x:${r() * 120 - 60}px;--r:${r() * 720 - 360}deg;animation-delay:${r() * 0.7}s;animation-duration:${1.8 + r() * 1.4}s`;
+      p.className = `p${i % 3}`;
+      box.append(p);
     }
+    document.body.append(box);
+    setTimeout(() => box.remove(), 4200);
   }
 
   // Ekran okuyucular için sonucu sesli bildirir; görünür mesaj çıkarmaz.
@@ -218,12 +256,6 @@
       </div>
       ${s.dist.map((n, i) => `<div class="bar ${over() && won() && game.guesses.length === i + 1 ? 'last' : ''}">
         <i>${i + 1}</i><span><b style="width:${(100 * n) / top}%">${n}</b></span></div>`).join('')}`;
-    $('stats-end').innerHTML = over()
-      ? `<div class="end">${daily ? '<p>Yeni kelimeye<time id="countdown"></time></p>' : ''}
-          <div>${daily ? '<button id="go-free" class="second">Sınırsız oyna</button>' : '<button id="go-new" class="second">Yeni kelime</button>'}
-          <button id="share" class="primary">Sonucu paylaş</button></div></div>`
-      : '';
-    tick();
     $('stats').showModal();
   }
 
@@ -237,26 +269,17 @@
     });
     try {
       await navigator.clipboard.writeText(text);
-      $('stats').close();
       toast('Sonuç kopyalandı');
     } catch {
-      if (!$('stats').open) openStats();
-      if (!$('share-out')) {
-        const t = document.createElement('textarea');
-        t.id = 'share-out';
-        t.readOnly = true;
-        t.setAttribute('aria-label', 'Paylaşım metni');
-        $('stats-end').append(t);
-      }
-      $('share-out').value = text;
-      $('share-out').select();
+      $('copy-text').value = text;
+      $('copy').showModal();
+      $('copy-text').select();
     }
   }
 
   function tick() {
     // Gece yarısı: bitmiş ya da başlanmamış günlük oyun yenilenir, süren oyun kesilmez.
     if (save.mode === 'daily' && game.day !== today() && !busy && (over() || (!game.guesses.length && !typed))) {
-      $('stats').close();
       start('daily');
     }
     const el = $('countdown');
@@ -267,29 +290,54 @@
   }
 
   /* ---------- Olaylar ---------- */
-  $('keyboard').append(...ROWS.map((r, i) => {
+  $('submit').before(...ROWS.map((r, i) => {
     const row = document.createElement('div');
-    const keys = i === 2 ? ['enter', ...r, 'back'] : [...r];
-    row.append(...keys.map((c) => {
+    row.className = 'keys';
+    row.append(...(i === 2 ? [...r, 'back'] : [...r]).map((c) => {
       const b = document.createElement('button');
+      const face = document.createElement('span');
       b.type = 'button';
       b.className = 'key';
       b.dataset.key = c;
-      if (c === 'enter') { b.textContent = 'Gir'; b.className += ' wide'; }
-      else if (c === 'back') {
-        b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg>';
+      if (c === 'back') {
+        face.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg>';
         b.setAttribute('aria-label', 'Sil');
-        b.className += ' wide';
-      } else b.textContent = K.upper(c);
+        b.classList.add('wide');
+      } else face.textContent = b.dataset.label = K.upper(c);
+      b.append(face);
       return b;
     }));
     return row;
   }));
-  $('keyboard').addEventListener('mousedown', (e) => e.preventDefault()); // odak tuşta kalmasın
+
+  // Harfler parmak değer değmez yazılır: iki başparmakla hızlı yazarken harf düşmez.
+  // Tahmin et ise parmak kalkınca çalışır, yanlışlıkla gönderilmez.
+  let handled = null;
+  let holdTimer;
+  const release = () => {
+    clearTimeout(holdTimer);
+    for (const k of document.querySelectorAll('.key.down')) k.classList.remove('down');
+  };
+  $('keyboard').addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.key');
+    if (!b || e.button) return;
+    release();
+    handled = b;
+    b.classList.add('down');
+    if (e.pointerType === 'touch') navigator.vibrate?.(8);
+    press(b.dataset.key);
+    if (b.dataset.key === 'back') holdTimer = setTimeout(() => press('clear'), 450);
+  });
+  addEventListener('pointerup', release);
+  addEventListener('pointercancel', () => { release(); handled = null; });
   $('keyboard').addEventListener('click', (e) => {
     const b = e.target.closest('.key');
-    if (b) press(b.dataset.key);
+    if (b && b !== handled) press(b.dataset.key); // klavye ya da ekran okuyucuyla basıldı
+    handled = null;
   });
+  $('keyboard').addEventListener('mousedown', (e) => e.preventDefault()); // odak tuşta kalmasın
+  $('keyboard').addEventListener('contextmenu', (e) => e.preventDefault());
+  $('submit').addEventListener('click', () => press('enter'));
 
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
@@ -310,15 +358,11 @@
     });
   }
   const nextFree = () => { newFree(); start('free'); };
-  $('result-action').addEventListener('click', (e) => {
+  $('share').addEventListener('click', share);
+  $('again').addEventListener('click', (e) => {
     e.currentTarget.blur();
     if (save.mode === 'free') nextFree();
-    else share();
-  });
-  $('stats-end').addEventListener('click', (e) => {
-    if (e.target.id === 'share') share();
-    if (e.target.id === 'go-free') { $('stats').close(); start('free'); }
-    if (e.target.id === 'go-new') { $('stats').close(); nextFree(); }
+    else start('free');
   });
 
   $('open-help').addEventListener('click', () => $('help').showModal());

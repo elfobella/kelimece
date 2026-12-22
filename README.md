@@ -4,6 +4,7 @@ Türkçe kelime tahmin oyunu: beş harfli gizli kelimeyi altı denemede bul.
 
 - **Günün kelimesi:** o gün herkeste aynı kelime, gece yarısı yenilenir. **Sınırsız:** istediğin kadar rastgele kelime.
 - Türkçe klavye; ekrandan ya da fiziksel klavyeden. I/İ ayrımı doğru çalışır.
+- Telefona uygun klavye: harfler dokunulduğu anda yazılır, tuş aralarında ölü bölge yoktur, **Tahmin et** en altta geniş bir düğmedir, Sil basılı tutulunca satırı temizler.
 - Zor mod, yüksek karşıtlık (renk körlüğü), açık/koyu tema, istatistik ve seri, emojili sonuç kopyalama.
 - Yarım kalan oyun tarayıcıda saklanır.
 

@@ -57,8 +57,8 @@ test('sıralama puanı güne, haftaya ve toplama göre hesaplanır', () => {
   const day = (d, tries) => ({ id: `d${d}`, mode: 'daily', won: tries > 0, tries: tries || 6, day: d });
   const c = { ...merge(null, guest({ uid: 'u', pending: [day(3, 1), day(4, 0), day(5, 4)] })), name: 'Ece' };
   assert.deepEqual(c.history, { 3: 1, 4: 0, 5: 4 });
-  assert.deepEqual(S.standing(c, 5), { name: 'Ece', all: 9, d: { d5: 3 }, w: { w0: 9 } });
-  assert.deepEqual(S.standing(c, 6), { name: 'Ece', all: 9, d: {}, w: {} });
+  assert.deepEqual(S.standing(c, 5), { name: 'Ece', lv: 4, all: 9, d: { d5: 3 }, w: { w0: 9 } });
+  assert.deepEqual(S.standing(c, 6), { name: 'Ece', lv: 4, all: 9, d: {}, w: {} });
 });
 
 test('geçmişi olmayan eski hesap kaydı bugünün oyunundan tamamlanır', () => {

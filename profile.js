@@ -2,6 +2,7 @@
 (function () {
   const Game = globalThis.KelimeceGame;
   const Progress = globalThis.KelimeceProgress;
+  const Crest = globalThis.KelimeceCrest;
   const K = globalThis.Kelimece;
   if (!Game) return;
   const { save } = Game;
@@ -52,8 +53,8 @@
   let now;
   function paint() {
     now = Progress.summary(save.stats);
-    for (const e of document.querySelectorAll('.level')) e.textContent = now.level;
-    for (const e of document.querySelectorAll('#rank .meter i, #result-xp .meter i')) e.style.width = `${(100 * (now.xp - now.from)) / (now.to - now.from)}%`;
+    for (const e of document.querySelectorAll('#open-stats .level, #result-xp .level')) Crest.paintLevel(e, now.level);
+    for (const e of document.querySelectorAll('#result-xp .meter i')) e.style.width = `${(100 * (now.xp - now.from)) / (now.to - now.from)}%`;
     $('open-stats').setAttribute('aria-label', `Seviye ${now.level}. Profilin ve başarımların`);
     $('result-xp').setAttribute('aria-label', `${$('gain').textContent} Seviye ${now.level}. Profilini aç`);
     if ($('stats').open) drawProfile();
@@ -84,9 +85,53 @@
     return li;
   }
 
+  // Başlık: kendi arman ya da Armalar sekmesinde dokunulan armanın önizlemesi.
+  let preview = null; // önizlenen unvanın sırası
+  function drawRank() {
+    const mine = Crest.rankOf(now.level);
+    const rank = preview ?? mine;
+    const own = rank === mine;
+    const [from, title] = Progress.TITLES[rank];
+    const look = Crest.LOOKS[rank];
+    const locked = rank > mine;
+    $('rank').style.setProperty('--banner', look.banner);
+    $('rank').style.setProperty('--on', look.on);
+    $('rank').style.setProperty('--dot', look.dot);
+    $('rank').dataset.rank = rank;
+    $('rank-crest').innerHTML = Crest.crest(from);
+    $('stats-title').textContent = title;
+    $('rank-level').textContent = own ? [save.name, `Seviye ${now.level}`].filter(Boolean).join(' · ') : locked ? `Seviye ${from} olunca açılır` : `Seviye ${from} ile kazandın`;
+    const { all, lit } = Crest.dots(now.level, mine);
+    $('rank-dots').replaceChildren(...(own ? Array.from({ length: all }, (_, i) => el('i', i < lit ? 'lit' : '')) : []));
+    const goal = locked ? Progress.levelStart(from) : now.to;
+    const start = locked ? 0 : now.from;
+    document.querySelector('#rank .meter').hidden = !own && !locked;
+    document.querySelector('#rank .meter i').style.width = `${(100 * (now.xp - start)) / (goal - start)}%`;
+    $('rank-left').textContent = own ? `Sonraki seviyeye ${num(goal - now.xp)} XP` : locked ? `${num(goal - now.xp)} XP kaldı` : '';
+  }
+
+  function drawLooks() {
+    const mine = Crest.rankOf(now.level);
+    $('look-count').textContent = mine === Progress.TITLES.length - 1 ? 'Bütün armaları topladın' : `Sıradaki arma: ${Progress.TITLES[mine + 1][1]}, seviye ${Progress.TITLES[mine + 1][0]}`;
+    $('looks').replaceChildren(...Progress.TITLES.map(([from, title], i) => {
+      const b = el('button', i > mine ? 'locked' : '');
+      b.type = 'button';
+      b.innerHTML = Crest.crest(from);
+      b.append(el('b', '', title), el('small', '', i > mine ? `Seviye ${from}` : i === mine ? 'Şimdiki' : 'Kazandın'));
+      b.setAttribute('aria-pressed', i === (preview ?? mine));
+      b.addEventListener('click', () => {
+        preview = i === mine ? null : i;
+        drawRank();
+        for (const [n, x] of [...$('looks').children].entries()) x.setAttribute('aria-pressed', n === i);
+        $('stats').scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+      });
+      return b;
+    }));
+  }
+
   function drawProfile() {
-    $('rank-title').textContent = `Seviye ${now.level} · ${now.title}`;
-    $('rank-left').textContent = `${num(now.xp)} XP, sonraki seviyeye ${num(now.to - now.xp)} XP`;
+    drawRank();
+    drawLooks();
     const s = save.stats.daily;
     const days = K.currentStreak(s, Game.today());
     const shields = s.shield || 0;
@@ -100,6 +145,7 @@
 
     for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.view === view);
     $('view-badges').hidden = view !== 'badges';
+    $('view-looks').hidden = view !== 'looks';
     $('view-numbers').hidden = view !== 'numbers';
     $('badge-count').textContent = `${now.total} başarımdan ${now.unlocked} tanesi açıldı`;
     // En yakın hedef başta, bitenler sonda.
@@ -117,6 +163,7 @@
   function open() {
     if (Game.isBusy()) return;
     hideAward();
+    preview = null;
     shown = Game.mode() === 'free' ? 'free' : 'daily';
     drawProfile();
     $('stats').showModal();
@@ -124,7 +171,7 @@
   }
   $('open-stats').addEventListener('click', open);
   $('result-xp').addEventListener('click', open);
-  $('views').addEventListener('click', (e) => { view = e.target.closest('button')?.dataset.view ?? view; drawProfile(); });
+  $('views').addEventListener('click', (e) => { view = e.target.closest('button')?.dataset.view ?? view; preview = null; drawProfile(); });
   $('stat-modes').addEventListener('click', (e) => { shown = e.target.closest('button')?.dataset.stat ?? shown; drawProfile(); });
 
   const { XP } = Progress;
@@ -160,12 +207,22 @@
     $('award').hidden = false;
     timer = setTimeout(nextAward, 2800);
   }
-  const levelFace = (level) => el('span', 'level', level);
+  const levelFace = (level) => {
+    const e = el('span', 'level');
+    Crest.paintLevel(e, level);
+    return e;
+  };
+  const crestFace = (level) => {
+    const e = el('span', 'face');
+    e.innerHTML = Crest.crest(level);
+    return e;
+  };
 
   addEventListener('kelimece:award', ({ detail }) => {
     const { badges, level, title } = detail;
     const items = [];
-    if (level) items.push({ face: levelFace(level), kicker: 'Seviye atladın', title: `Seviye ${level}`, text: title ? `Yeni unvanın: ${title}` : now.title });
+    if (title) items.push({ face: crestFace(level), kicker: `Seviye ${level}, yeni arman açıldı`, title, text: 'Profilini görmek için dokun' });
+    else if (level) items.push({ face: levelFace(level), kicker: 'Seviye atladın', title: `Seviye ${level}`, text: now.title });
     // En değerlisi tek, kalanı toplu: oyuncu bekletilmesin.
     const best = [...badges].sort((a, b) => b.xp - a.xp);
     for (const b of best.slice(0, best.length > 2 ? 1 : 2)) items.push({ face: medal(b.id, b.tier, b.tiers), kicker: `Başarım açıldı, +${num(b.xp)} XP`, title: b.name, text: b.text });
@@ -180,12 +237,12 @@
   addEventListener('kelimece:stats', paint);
   paint();
 
-  // Özellik gelmeden önce oynayanlara: eski oyunlar boşa gitmedi.
-  if (!save.seenLevel) {
-    save.seenLevel = true;
+  // Özellik gelmeden önce oynayanlara bir kez: eski oyunlar sayıldı, arman hazır.
+  if (save.seenLevel !== 2) {
+    save.seenLevel = 2;
     Game.persist();
     if (now.xp && !document.querySelector('dialog[open]')) {
-      queue = [{ face: levelFace(now.level), kicker: 'Seviyeler geldi', title: `Seviye ${now.level} ile başlıyorsun`, text: 'Eski oyunların da sayıldı' }];
+      queue = [{ face: crestFace(now.level), kicker: 'Profil arman hazır', title: `${now.title}, seviye ${now.level}`, text: 'Görmek için dokun' }];
       nextAward();
     }
   }

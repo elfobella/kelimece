@@ -101,7 +101,14 @@ if (config) {
     const row = Sync.standing(record, Game.today());
     const key = user.uid + JSON.stringify(row);
     if (key === written) return;
-    await fb.setDoc(playerOf(user), row);
+    try {
+      await fb.setDoc(playerOf(user), row);
+    } catch (e) {
+      // Konsoldaki kurallar henüz seviye alanını tanımıyorsa puan yine de yazılsın.
+      if (e.code !== 'permission-denied') throw e;
+      const { lv, ...rest } = row;
+      await fb.setDoc(playerOf(user), rest);
+    }
     written = key;
   }
 

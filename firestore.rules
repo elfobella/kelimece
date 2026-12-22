@@ -111,5 +111,89 @@ service cloud.firestore {
         }
       }
     }
+
+    // Anonim günlük toplamlar (olcum.js). Herkes yalnızca artırabilir: bir gönderimde sınırlı,
+    // yalnızca son bir haftanın günlerine. Okuma yönetici içindir, silme kapalıdır.
+    // Firebase bir istekte en çok 1000 ifade değerlendirir; yeni sayaç eklerken emülatörde dene.
+    function soon(day) {
+      let now = int(math.floor((request.time.toMillis() - 1797897600000) / 86400000.0));
+      return day == string(int(day)) && int(day) >= 0 && int(day) >= now - 7 && int(day) <= now + 1;
+    }
+
+    match /visits/{day} {
+      allow get: if admin();
+      allow create: if soon(day) && fits(request.resource.data, {});
+      allow update: if soon(day) && fits(request.resource.data, resource.data);
+      function fits(n, o) {
+        return n.keys().hasOnly(['v', 'u', 'n', 'c1', 'c7', 'c30', 'm', 'tel', 'pc', 'app', 's_dogrudan', 's_arama', 's_paylasim', 's_whatsapp', 's_instagram', 's_facebook', 's_x', 's_tiktok', 's_youtube', 's_diger', 'h0', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7'])
+          && n.get('v', 0) - o.get('v', 0) >= 0 && n.get('v', 0) <= o.get('v', 0) + 20
+          && n.get('u', 0) - o.get('u', 0) in [0, 1]
+          && n.get('n', 0) - o.get('n', 0) in [0, 1]
+          && n.get('c1', 0) - o.get('c1', 0) in [0, 1]
+          && n.get('c7', 0) - o.get('c7', 0) in [0, 1]
+          && n.get('c30', 0) - o.get('c30', 0) in [0, 1]
+          && n.get('m', 0) - o.get('m', 0) in [0, 1]
+          && n.get('tel', 0) - o.get('tel', 0) in [0, 1]
+          && n.get('pc', 0) - o.get('pc', 0) in [0, 1]
+          && n.get('app', 0) - o.get('app', 0) in [0, 1]
+          && n.get('s_dogrudan', 0) - o.get('s_dogrudan', 0) in [0, 1]
+          && n.get('s_arama', 0) - o.get('s_arama', 0) in [0, 1]
+          && n.get('s_paylasim', 0) - o.get('s_paylasim', 0) in [0, 1]
+          && n.get('s_whatsapp', 0) - o.get('s_whatsapp', 0) in [0, 1]
+          && n.get('s_instagram', 0) - o.get('s_instagram', 0) in [0, 1]
+          && n.get('s_facebook', 0) - o.get('s_facebook', 0) in [0, 1]
+          && n.get('s_x', 0) - o.get('s_x', 0) in [0, 1]
+          && n.get('s_tiktok', 0) - o.get('s_tiktok', 0) in [0, 1]
+          && n.get('s_youtube', 0) - o.get('s_youtube', 0) in [0, 1]
+          && n.get('s_diger', 0) - o.get('s_diger', 0) in [0, 1]
+          && n.get('h0', 0) - o.get('h0', 0) in [0, 1]
+          && n.get('h1', 0) - o.get('h1', 0) in [0, 1]
+          && n.get('h2', 0) - o.get('h2', 0) in [0, 1]
+          && n.get('h3', 0) - o.get('h3', 0) in [0, 1]
+          && n.get('h4', 0) - o.get('h4', 0) in [0, 1]
+          && n.get('h5', 0) - o.get('h5', 0) in [0, 1]
+          && n.get('h6', 0) - o.get('h6', 0) in [0, 1]
+          && n.get('h7', 0) - o.get('h7', 0) in [0, 1];
+      }
+    }
+
+    match /plays/{day} {
+      allow get: if admin();
+      allow create: if soon(day) && fits(request.resource.data, {});
+      allow update: if soon(day) && fits(request.resource.data, resource.data);
+      function fits(n, o) {
+        return n.keys().hasOnly(['sec', 'any', 'u_free', 'u_abcf', 'daily_s', 'daily_e', 'free_s', 'free_e', 'abcd_s', 'abcd_e', 'abcf_s', 'abcf_e', 'gift_s', 'gift_e', 'daily_w', 'free_w', 'gift_w', 'abcd_k', 'abcf_k', 't1', 't2', 't3', 't4', 't5', 't6', 'hard', 'share', 'profile', 'league', 'signup'])
+          && n.get('sec', 0) - o.get('sec', 0) >= 0 && n.get('sec', 0) <= o.get('sec', 0) + 7200
+          && n.get('any', 0) - o.get('any', 0) in [0, 1]
+          && n.get('u_free', 0) - o.get('u_free', 0) in [0, 1]
+          && n.get('u_abcf', 0) - o.get('u_abcf', 0) in [0, 1]
+          && n.get('daily_s', 0) - o.get('daily_s', 0) >= 0 && n.get('daily_s', 0) <= o.get('daily_s', 0) + 50
+          && n.get('daily_e', 0) - o.get('daily_e', 0) >= 0 && n.get('daily_e', 0) <= o.get('daily_e', 0) + 50
+          && n.get('free_s', 0) - o.get('free_s', 0) >= 0 && n.get('free_s', 0) <= o.get('free_s', 0) + 50
+          && n.get('free_e', 0) - o.get('free_e', 0) >= 0 && n.get('free_e', 0) <= o.get('free_e', 0) + 50
+          && n.get('abcd_s', 0) - o.get('abcd_s', 0) >= 0 && n.get('abcd_s', 0) <= o.get('abcd_s', 0) + 50
+          && n.get('abcd_e', 0) - o.get('abcd_e', 0) >= 0 && n.get('abcd_e', 0) <= o.get('abcd_e', 0) + 50
+          && n.get('abcf_s', 0) - o.get('abcf_s', 0) >= 0 && n.get('abcf_s', 0) <= o.get('abcf_s', 0) + 50
+          && n.get('abcf_e', 0) - o.get('abcf_e', 0) >= 0 && n.get('abcf_e', 0) <= o.get('abcf_e', 0) + 50
+          && n.get('gift_s', 0) - o.get('gift_s', 0) >= 0 && n.get('gift_s', 0) <= o.get('gift_s', 0) + 50
+          && n.get('gift_e', 0) - o.get('gift_e', 0) >= 0 && n.get('gift_e', 0) <= o.get('gift_e', 0) + 50
+          && n.get('daily_w', 0) - o.get('daily_w', 0) >= 0 && n.get('daily_w', 0) <= o.get('daily_w', 0) + 50
+          && n.get('free_w', 0) - o.get('free_w', 0) >= 0 && n.get('free_w', 0) <= o.get('free_w', 0) + 50
+          && n.get('gift_w', 0) - o.get('gift_w', 0) >= 0 && n.get('gift_w', 0) <= o.get('gift_w', 0) + 50
+          && n.get('abcd_k', 0) - o.get('abcd_k', 0) >= 0 && n.get('abcd_k', 0) <= o.get('abcd_k', 0) + 1400
+          && n.get('abcf_k', 0) - o.get('abcf_k', 0) >= 0 && n.get('abcf_k', 0) <= o.get('abcf_k', 0) + 1400
+          && n.get('t1', 0) - o.get('t1', 0) >= 0 && n.get('t1', 0) <= o.get('t1', 0) + 50
+          && n.get('t2', 0) - o.get('t2', 0) >= 0 && n.get('t2', 0) <= o.get('t2', 0) + 50
+          && n.get('t3', 0) - o.get('t3', 0) >= 0 && n.get('t3', 0) <= o.get('t3', 0) + 50
+          && n.get('t4', 0) - o.get('t4', 0) >= 0 && n.get('t4', 0) <= o.get('t4', 0) + 50
+          && n.get('t5', 0) - o.get('t5', 0) >= 0 && n.get('t5', 0) <= o.get('t5', 0) + 50
+          && n.get('t6', 0) - o.get('t6', 0) >= 0 && n.get('t6', 0) <= o.get('t6', 0) + 50
+          && n.get('hard', 0) - o.get('hard', 0) >= 0 && n.get('hard', 0) <= o.get('hard', 0) + 50
+          && n.get('share', 0) - o.get('share', 0) >= 0 && n.get('share', 0) <= o.get('share', 0) + 50
+          && n.get('profile', 0) - o.get('profile', 0) >= 0 && n.get('profile', 0) <= o.get('profile', 0) + 50
+          && n.get('league', 0) - o.get('league', 0) >= 0 && n.get('league', 0) <= o.get('league', 0) + 50
+          && n.get('signup', 0) - o.get('signup', 0) >= 0 && n.get('signup', 0) <= o.get('signup', 0) + 5;
+      }
+    }
   }
 }

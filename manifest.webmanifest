@@ -1,0 +1,22 @@
+{
+  "name": "Kelimece",
+  "short_name": "Kelimece",
+  "description": "Türkçe kelime tahmin oyunu",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": ["games"],
+  "icons": [
+    { "src": "img/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/ikon-maske.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Günün kelimesi", "url": "./?oyun=daily" },
+    { "name": "Sınırsız", "url": "./?oyun=free" },
+    { "name": "Alfabe Turu", "url": "./?oyun=abc" }
+  ]
+}

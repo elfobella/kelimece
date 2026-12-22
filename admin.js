@@ -1,5 +1,6 @@
 // Kampanya oluşturma ve kazananları görme. Yetkiyi bu sayfa değil firestore.rules denetler.
 import { config, load } from './cloud.js';
+import { example, live, showAnalysis } from './analiz.js';
 
 const K = globalThis.Kelimece;
 const WORDS = globalThis.KELIMECE_WORDS;
@@ -11,7 +12,31 @@ const local = (d) => new Date(d - d.getTimezoneOffset() * 60e3).toISOString().sl
 let fb;
 let db;
 
+for (const b of document.querySelectorAll('[data-page]')) {
+  b.addEventListener('click', () => {
+    for (const x of document.querySelectorAll('[data-page]')) {
+      x.setAttribute('aria-pressed', x === b);
+      $(x.dataset.page).hidden = x !== b;
+    }
+  });
+}
+
+// Yönetici kendi oyunlarını saydırmayabilir (olcum-gonder.js ile aynı kayıt).
+const COUNT = 'kelimece:olcum';
+const counted = () => { try { return JSON.parse(localStorage.getItem(COUNT)) || {}; } catch { return {}; } };
+$('skip-me').checked = !!counted().off;
+$('skip-me').addEventListener('change', (e) => {
+  localStorage.setItem(COUNT, JSON.stringify(e.target.checked ? { off: true, mine: {}, wait: {} } : { ...counted(), off: false }));
+});
+
 async function start() {
+  if (globalThis.KELIMECE_DEMO === true || /[?&]ornek\b/.test(location.search)) {
+    $('gate').textContent = 'Örnek veri: buradaki sayılar uydurmadır, sayfanın nasıl görüneceğini gösterir.';
+    $('gate').className = 'sample';
+    $('panel').hidden = false;
+    $('pages').hidden = true;
+    return showAnalysis(example());
+  }
   if (!config) { $('gate').textContent = 'Firebase ayarı yok.'; return; }
   const c = await load();
   ({ fb, db } = c);
@@ -29,7 +54,7 @@ async function start() {
   begin.setMinutes(60, 0, 0);
   $('start').value = local(begin);
   $('end').value = local(new Date(+begin + 864e5));
-  await list();
+  await Promise.all([list(), showAnalysis(live(fb, db))]);
 }
 
 $('random').addEventListener('click', () => { $('word').value = WORDS.answers[Math.floor(Math.random() * WORDS.answers.length)]; });

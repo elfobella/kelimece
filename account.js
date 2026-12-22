@@ -176,7 +176,10 @@ if (config) {
   // Safari açılır pencereye yalnızca dokunuşun hemen ardından izin verir: öncesinde bekleme yok.
   $('google').addEventListener('click', async () => {
     if (!fb) return;
-    if (await run(() => fb.signInWithPopup(auth, new fb.GoogleAuthProvider()))) signedIn('Hoş geldin!');
+    let result;
+    if (!await run(async () => { result = await fb.signInWithPopup(auth, new fb.GoogleAuthProvider()); })) return;
+    if (fb.getAdditionalUserInfo(result)?.isNewUser) Game.olay('signup');
+    signedIn('Hoş geldin!');
   });
 
   $('auth-form').addEventListener('submit', async (e) => {
@@ -193,6 +196,7 @@ if (config) {
     });
     if (!ok) return;
     $('password').value = '';
+    if (creating) Game.olay('signup');
     signedIn(creating ? 'Hesabın hazır, hoş geldin!' : 'Hoş geldin!');
   });
 

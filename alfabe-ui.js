@@ -160,6 +160,7 @@
     const day = kind === 'daily' ? Game.today() : null;
     r = A.round(kind, kind === 'daily' ? A.dailyWords(day) : A.freeWords(s.recent), day);
     s[kind] = r;
+    Game.olay('start', { game: kind === 'daily' ? 'abcd' : 'abcf' });
     s.recent = [...s.recent, ...r.words].slice(-TOTAL * 8);
     play();
   }
@@ -192,6 +193,7 @@
     typed = '';
     holding = false;
     const known = A.score(r);
+    Game.olay('end', { game: r.kind === 'daily' ? 'abcd' : 'abcf', known });
     let award = null;
     // Hiç cevap verilmeden bitirilen antrenman sayılmaz.
     if (r.kind === 'daily' || r.marks.some((m) => m === 'right' || m === 'wrong')) {
@@ -349,7 +351,7 @@
     else begin('free');
   });
   $('again').addEventListener('click', () => { if (active()) begin(dailyDone() ? 'free' : 'daily'); });
-  $('share').addEventListener('click', () => { if (active()) Game.copy(A.shareText(r, save.settings.contrast)); });
+  $('share').addEventListener('click', () => { if (active()) Game.send(A.shareText(r, save.settings.contrast)); });
 
   if (save.mode === 'abc') Game.start('abc');
 })();

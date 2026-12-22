@@ -220,7 +220,7 @@
     preview = null;
     view = 'home';
     shown = ['free', 'abc'].includes(Game.mode()) ? Game.mode() : 'daily';
-    if (!$('stats').open) $('stats').showModal();
+    if (!$('stats').open) { $('stats').showModal(); Game.olay('profile'); }
     drawProfile();
     $('stats').scrollTop = 0;
   }

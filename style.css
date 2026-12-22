@@ -566,3 +566,7 @@ li .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowra
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation: none !important; transition: none !important; }
 }
+
+.row[hidden] { display: none; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 12px 0 0; }
+.links a { padding: 10px 0; color: var(--soft); }

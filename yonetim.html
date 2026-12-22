@@ -27,14 +27,128 @@ article p, article ol { margin: 6px 0; }
 article li { overflow-wrap: anywhere; }
 progress { width: 100%; height: 12px; margin-top: 12px; accent-color: var(--blue); }
 .inline .danger, article .danger { min-height: 44px; padding: 0 16px; border-radius: 14px; }
+.page { max-width: 760px; }
+#campaigns { max-width: 620px; }
+#panel { --c1: light-dark(#2f49e8, #6f83ff); --c2: light-dark(#e8743b, #e0713c); }
+.sample { padding: 12px 16px; border-radius: 14px; background: var(--present); color: var(--on-present); }
+.tabs { display: flex; padding: 3px; border-radius: 22px; background: var(--empty); }
+.tabs button { flex: 1; min-height: 42px; padding: 0 12px; border-radius: 20px; background: none; color: var(--soft); font-weight: 600; font-size: 16px; white-space: nowrap; }
+.tabs [aria-pressed=true] { background: var(--ink); color: var(--ground); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.filters .tabs { flex: 1 1 300px; }
+#refresh, #links button { background: var(--sheet); }
+#refresh { min-height: 48px; padding: 0 20px; border-radius: 22px; }
+#analysis-body { transition: opacity .15s; }
+.loading #analysis-body { opacity: .5; }
+#analysis h2 { margin-top: 44px; }
+#kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(134px, 1fr)); gap: 10px; }
+#kpis div { display: grid; align-content: start; gap: 2px; padding: 14px 16px; border-radius: 18px; background: var(--empty); }
+#kpis span { color: var(--soft); font-size: 15px; line-height: 1.25; }
+#kpis b { font-size: 30px; line-height: 1.15; }
+#kpis small { font-size: 14px; font-weight: 600; color: var(--soft); }
+#kpis .up { color: light-dark(#0d6e3f, #4fd394); }
+#kpis .down { color: light-dark(#b52d22, #ff8a7c); }
+.hint, .legend, .none { margin: 6px 0 10px; color: var(--soft); font-size: 15px; }
+#notes { margin: 8px 0; padding: 14px 18px 14px 36px; border-radius: 18px; background: var(--empty); }
+#notes li { margin: 5px 0; }
+.legend { display: flex; gap: 18px; }
+.legend i { display: inline-block; width: 16px; height: 3px; margin-right: 7px; vertical-align: middle; border-radius: 2px; }
+.legend .c1 { background: var(--c1); } .legend .c2 { background: var(--c2); }
+.chart { position: relative; }
+.chart svg { display: block; touch-action: pan-y; }
+.chart text { fill: var(--soft); font-size: 13px; font-family: inherit; }
+.chart .strong { fill: var(--ink); font-weight: 600; font-size: 14px; }
+.grid { stroke: light-dark(#e4e6f1, #272b3b); }
+.cross { stroke: var(--soft); }
+.line-c1, .line-c2 { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.line-c1 { stroke: var(--c1); } .line-c2 { stroke: var(--c2); }
+.dot-c1, .dot-c2 { stroke: var(--ground); stroke-width: 2; }
+.dot-c1 { fill: var(--c1); } .dot-c2 { fill: var(--c2); }
+.fill { fill: var(--c1); }
+.col:hover .fill { opacity: .8; }
+.tip { position: absolute; top: 0; padding: 8px 12px; border-radius: 12px; background: var(--ink); color: var(--ground); font-size: 14px; pointer-events: none; white-space: nowrap; }
+.tip p { margin: 0; }
+.tip i { display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: middle; border-radius: 2px; }
+.hbar { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin: 12px 0; }
+.hbar .track { grid-column: 1 / -1; height: 12px; }
+.hbar .track i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--c1); }
+.hbar small { grid-column: 1 / -1; color: var(--soft); font-size: 14px; }
+.scroll { overflow: auto; max-height: 440px; margin-top: 14px; }
+.scroll thead th { position: sticky; top: 0; background: var(--ground); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+th, td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th { font-weight: 600; } thead th { color: var(--soft); }
+th:first-child { padding-left: 0; text-align: left; }
+#links { display: flex; flex-wrap: wrap; gap: 8px; }
+#links button { min-height: 44px; padding: 0 18px; border-radius: 14px; }
+#link-note { overflow-wrap: anywhere; }
+.me { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 32px; }
+.me input { width: 22px; height: 22px; }
 </style>
 </head>
 <body>
 <div class="page">
   <a href="./">Oyuna dön</a>
-  <h1>Kampanya yönetimi</h1>
+  <h1>Yönetim</h1>
   <p id="gate" role="status">Bağlanıyor…</p>
   <div id="panel" hidden>
+    <div id="pages" class="tabs" role="group" aria-label="Bölüm">
+      <button type="button" data-page="analysis" aria-pressed="true">Analiz</button>
+      <button type="button" data-page="campaigns" aria-pressed="false">Kampanyalar</button>
+    </div>
+
+    <section id="analysis">
+      <div class="filters">
+        <div class="tabs" role="group" aria-label="Dönem">
+          <button type="button" data-range="1">Bugün</button>
+          <button type="button" data-range="7">7 gün</button>
+          <button type="button" data-range="30">30 gün</button>
+          <button type="button" data-range="90">90 gün</button>
+        </div>
+        <button id="refresh" type="button" class="second">Yenile</button>
+      </div>
+      <p id="analysis-note" role="status"></p>
+      <div id="analysis-body" hidden>
+        <div id="kpis"></div>
+        <p id="kpi-note" class="hint"></p>
+
+        <h2>Öne çıkanlar</h2>
+        <ul id="notes"></ul>
+
+        <h2>Günlere göre ziyaretçi</h2>
+        <p class="legend"><span><i class="c1"></i>Ziyaretçi</span><span><i class="c2"></i>Yeni gelen</span><span>Bugün sürüyor</span></p>
+        <div id="trend" class="chart" tabindex="0"></div>
+
+        <h2>Neyi oynuyorlar?</h2>
+        <p class="hint">O modu oynayan kişi, günlük toplam.</p>
+        <div id="games"></div>
+        <div id="game-table" class="scroll" tabindex="0" role="region" aria-label="Modların ayrıntısı"></div>
+        <p class="hint">Bitirme: başlanan oyunların ne kadarı bitmiş. Başarı: bitenlerin ne kadarı bilinmiş, Alfabe’de tur başına ortalama harf.</p>
+
+        <h2>Günün kelimesi kaçıncı denemede bilindi?</h2>
+        <p class="hint">X: altı denemede bilemeyenler.</p>
+        <div id="tries" class="chart"></div>
+
+        <h2>Nereden geliyorlar?</h2>
+        <div id="sources"></div>
+
+        <h2>Günün hangi saatinde?</h2>
+        <div id="hours" class="chart"></div>
+
+        <h2>Gün gün sayılar</h2>
+        <div id="day-table" class="scroll" tabindex="0" role="region" aria-label="Gün gün sayılar"></div>
+
+        <h2>Paylaşırken bu bağlantıları kullan</h2>
+        <p class="hint">Hangi paylaşımın kaç kişi getirdiğini “Nereden geliyorlar?” bölümünde görürsün.</p>
+        <div id="links"></div>
+        <p id="link-note" role="status"></p>
+
+        <label class="me"><input id="skip-me" type="checkbox"> Bu cihazdaki oyunlarımı sayma</label>
+        <p class="hint">Sayılar anonim günlük toplamlardır, kimin oynadığı görünmez. Sayımı kapatanlar eksik kalır, kötü niyetli biri sayıları şişirebilir.</p>
+      </div>
+    </section>
+
+    <section id="campaigns" hidden>
     <form id="new">
       <h2>Yeni kampanya</h2>
       <label for="title">Başlık</label>
@@ -54,10 +168,12 @@ progress { width: 100%; height: 12px; margin-top: 12px; accent-color: var(--blue
     </form>
     <h2>Kampanyalar</h2>
     <div id="list"></div>
+    </section>
   </div>
 </div>
 <script src="words/tr.js"></script>
 <script src="game.js"></script>
+<script src="olcum.js"></script>
 <script src="firebase-config.js"></script>
 <script type="module" src="admin.js"></script>
 </body>

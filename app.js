@@ -19,6 +19,9 @@
     stats: { daily: K.emptyStats(), free: K.emptyStats() },
     settings: { hard: false, contrast: false },
     seenHelp: false,
+    uid: null,     // giriş yapıldıysa bu kaydın sahibi
+    guestId: KelimeceSync.resultId('guest'), // misafir kaydı hesaba yalnızca bir kez eklensin diye
+    pending: [],   // hesaba henüz işlenmemiş sonuçlar
   };
   try {
     Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {});
@@ -192,9 +195,12 @@
     paintSubmit();
     if (over()) {
       const day = save.mode === 'daily' ? game.day : null;
-      save.stats[save.mode] = K.addResult(save.stats[save.mode], won(), game.guesses.length, day);
+      const result = { id: KelimeceSync.resultId(save.mode, day), mode: save.mode, won: won(), tries: game.guesses.length, day };
+      save.stats = KelimeceSync.applyResult(save.stats, result);
+      if (save.uid) save.pending.push(result);
     }
     persist(); // animasyondan önce: sayfa kapansa da tahmin kaybolmaz
+    dispatchEvent(new Event('kelimece:progress'));
 
     busy = true;
     const marks = K.score(guess, game.answer);
@@ -256,6 +262,7 @@
       </div>
       ${s.dist.map((n, i) => `<div class="bar ${over() && won() && game.guesses.length === i + 1 ? 'last' : ''}">
         <i>${i + 1}</i><span><b style="width:${(100 * n) / top}%">${n}</b></span></div>`).join('')}`;
+    $('stats-guest').hidden = !!save.uid || !document.documentElement.classList.contains('accounts');
     $('stats').showModal();
   }
 
@@ -404,6 +411,33 @@
     marks[i] = mark;
     ex.append(line(ex.dataset.word, marks));
   }
+
+  /* ---------- Hesap (account.js kullanır) ---------- */
+  const answerOf = (day) => K.dailyAnswer(day, WORDS.answers);
+  globalThis.KelimeceGame = {
+    KEY, save, today, answerOf, toast,
+    // Eşitlemeden dönen kaydı alır. sent: gönderilen kopya; o sırada eklenen sonuçlar korunur.
+    async adopt(uid, cloud, sent) {
+      while (busy) await wait(100);
+      const done = new Set(sent.pending.map((r) => r.id));
+      save.pending = save.pending.filter((r) => !done.has(r.id));
+      save.uid = uid;
+      save.stats = save.pending.reduce(KelimeceSync.applyResult, cloud.stats);
+      const best = KelimeceSync.pickDaily(cloud.daily, save.daily, today(), answerOf);
+      const changed = best && best.day === today() && best.guesses.join() !== (save.daily?.guesses.join() ?? '');
+      if (changed) save.daily = { ...best, answer: answerOf(best.day) };
+      if (changed && save.mode === 'daily') start('daily');
+      else persist();
+    },
+    // Cihazdaki kaydı yeni bir misafir için temizler; ayarlar kalır.
+    reset() {
+      Object.assign(save, {
+        uid: null, guestId: KelimeceSync.resultId('guest'), pending: [], daily: null, free: null, recent: [],
+        stats: { daily: K.emptyStats(), free: K.emptyStats() },
+      });
+      start(save.mode);
+    },
+  };
 
   applyContrast();
   start(save.mode === 'free' ? 'free' : 'daily');

@@ -7,6 +7,7 @@ Türkçe kelime tahmin oyunu: beş harfli gizli kelimeyi altı denemede bul.
 - Telefona uygun klavye: harfler dokunulduğu anda yazılır, tuş aralarında ölü bölge yoktur, **Tahmin et** en altta geniş bir düğmedir, Sil basılı tutulunca satırı temizler.
 - Zor mod, yüksek karşıtlık (renk körlüğü), açık/koyu tema, istatistik ve seri, emojili sonuç kopyalama.
 - Yarım kalan oyun tarayıcıda saklanır.
+- İsteğe bağlı üyelik: Google ya da e-posta ile giriş; istatistikler ve günün oyunu cihazlar arasında eşitlenir.
 
 ## Çalıştırma
 
@@ -20,9 +21,23 @@ Testler: `npm test`
 | --- | --- |
 | `game.js` | Kurallar: renklendirme, zor mod, günün kelimesi, istatistik |
 | `app.js`, `style.css`, `index.html` | Arayüz |
+| `account.js`, `sync.js` | Giriş ekranı ve hesapla eşitleme kuralları |
+| `firebase-config.js`, `firestore.rules` | Firebase ayarı ve veri erişim kuralları |
 | `words/tr.js` | `answers` (cevap havuzu) ve `guesses` (kabul edilen diğer kelimeler) |
 
 Günün kelimesi `answers` sırasına göre gelir. Yeni cevapları **sona** ekle; araya eklemek ya da silmek sonraki günleri kaydırır.
+
+## Üyelik kurulumu (Firebase)
+
+`firebase-config.js` içindeki değer `null` iken giriş düğmesi gizlidir. Açmak için:
+
+1. [Firebase konsolunda](https://console.firebase.google.com) ücretsiz (Spark) bir proje oluştur.
+2. **Authentication → Sign-in method**: **Google** ve **Email/Password** yöntemlerini aç.
+3. **Authentication → Settings → Authorized domains**: `elfobella.github.io` ekle.
+4. **Firestore Database**: veritabanı oluştur, **Rules** sekmesine `firestore.rules` içeriğini yapıştırıp yayımla.
+5. **Project settings → Your apps → Web**: uygulama ekle ve verilen `firebaseConfig` nesnesini `firebase-config.js` dosyasında `null` yerine koy.
+
+`firebaseConfig` değerleri tarayıcıya zaten gönderilir, gizli değildir. Servis hesabı anahtarlarını (private key) bu depoya asla koyma.
 
 ## Kelime kaynakları
 

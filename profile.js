@@ -31,6 +31,9 @@
     set: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
     early: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v2M12 19.500v2M2.5 12h2M19.5 12h2M5.3 5.300l1.4 1.400M17.3 17.300l1.4 1.400M18.7 5.300l-1.4 1.400M6.7 17.300l-1.4 1.4',
     night: 'M19.5 14.500A8 8 0 1 1 9.5 4.500a6.5 6.5 0 0 0 10 10z',
+    abc: 'M4 18L8.500 6h1L14 18M5.500 14h7M16 11h4.500L16 18h4.500',
+    abcbest: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9',
+    abcfull: 'M5 12a7 7 0 1 0 2.500-5.400M5 4.500v3.500h3.500M9 12l2.200 2.200L15.500 10',
     shield: 'M12 3l7 2.500V11c0 5-3 8-7 10-4-2-7-5-7-10V5.500z',
   };
   const icon = (id) => {
@@ -164,7 +167,7 @@
     if (Game.isBusy()) return;
     hideAward();
     preview = null;
-    shown = Game.mode() === 'free' ? 'free' : 'daily';
+    shown = ['free', 'abc'].includes(Game.mode()) ? Game.mode() : 'daily';
     drawProfile();
     $('stats').showModal();
     $('stats').scrollTop = 0;
@@ -181,6 +184,7 @@
     ['Bilemezsen', XP.lost.daily, XP.lost.free],
     ['Zor mod', `+${XP.hard.daily}`, `+${XP.hard.free}`],
     ['Seri günü', '+5–50', '–'],
+    ['Alfabe, harf başına', XP.abc.daily, `${XP.abc.free}*`],
   ].map((cells, r) => {
     const tr = el('tr');
     tr.append(...cells.map((c, i) => el(r && i ? 'td' : 'th', '', c)));

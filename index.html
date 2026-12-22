@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kelimece</title>
-<meta name="claude:search" content="Türkçe kelime tahmin oyunu, Wordle benzeri. Beş harfli gizli kelime altı denemede bulunur; renkler harflerin yerini gösterir. Günün kelimesi ve sınırsız mod, zor mod, istatistik, seviye, başarım, sıralama ve hediyeli kampanya var. Sade beyaz ya da koyu zemin, canlı renkli yuvarlak kutular, altta büyük tuşlu Türkçe klavye. Turkish Wordle clone, daily word puzzle.">
+<meta name="claude:search" content="Türkçe kelime tahmin oyunu, Wordle benzeri. Beş harfli gizli kelime altı denemede bulunur; renkler harflerin yerini gösterir. Günün kelimesi, sınırsız mod ve A’dan Z’ye Alfabe Turu, zor mod, istatistik, seviye, başarım, sıralama ve hediyeli kampanya var. Sade beyaz ya da koyu zemin, canlı renkli yuvarlak kutular, altta büyük tuşlu Türkçe klavye. Turkish Wordle clone, daily word puzzle.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)">
@@ -24,6 +24,7 @@
   <div class="modes" role="group" aria-label="Oyun modu">
     <button id="mode-daily" data-mode="daily">Günlük</button>
     <button id="mode-free" data-mode="free">Sınırsız</button>
+    <button id="mode-abc" data-mode="abc" aria-label="Alfabe Turu"><span>Alfabe</span></button>
   </div>
   <nav aria-label="Menü">
     <button id="open-account" class="icon" aria-label="Giriş yap" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 19.5c1.2-3.5 4-5 7.2-5s6 1.5 7.2 5"/></svg><span id="account-initial" aria-hidden="true"></span></button>
@@ -34,11 +35,33 @@
 </header>
 
 <main>
-  <div id="stage"><div id="board" role="group" aria-label="Tahmin tahtası"></div></div>
+  <div id="stage"><div id="board" role="group" aria-label="Tahmin tahtası"></div>
+    <section id="abc" aria-label="Alfabe Turu" hidden>
+      <div id="abc-center">
+        <div id="abc-top"><span id="abc-score"></span><b id="abc-time" role="timer"></b><button id="abc-end" type="button">Bitir</button></div>
+        <div id="abc-bar" aria-hidden="true"></div>
+        <div id="abc-letter">
+          <button id="abc-prev" type="button" aria-label="Önceki harfe bak"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <b id="abc-big"></b>
+          <button id="abc-next" type="button" aria-label="Sonraki harfe bak"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <h2 id="abc-title"></h2>
+        <p id="abc-clue" aria-live="polite"></p>
+        <div id="abc-slots" role="img"></div>
+        <div id="abc-all" role="group" aria-label="Harfler"></div>
+      </div>
+    </section>
+  </div>
   <div id="sheet">
     <div id="keyboard" role="group" aria-label="Klavye">
       <button id="submit" type="button">Tahmin et</button>
+      <div id="abc-actions"><button id="pass" type="button">Pas</button><button id="answer" type="button">Cevapla</button></div>
     </div>
+    <section id="abc-start" hidden>
+      <p id="abc-start-title"></p>
+      <p id="abc-start-text"></p>
+      <div class="actions"><button id="abc-other" class="second" type="button"></button><button id="abc-go" class="primary" type="button"></button></div>
+    </section>
     <section id="result" aria-label="Sonuç" hidden>
       <p id="result-text"></p>
       <p id="result-word"></p>
@@ -68,6 +91,7 @@
   <p>Harfleri yazıp <b>Tahmin et</b> düğmesine bas. Sil tuşunu basılı tutarsan satır temizlenir.</p>
   <p>Aynı harf cevapta birden çok kez geçebilir. I ile İ ayrı harflerdir; şapkalı harfler şapkasız yazılır (kâğıt → kağıt).</p>
   <p>Günlük moddaki kelime gece yarısı değişir ve o gün herkeste aynıdır. Beklemek istemezsen Sınırsız modda dilediğin kadar oyna.</p>
+  <p><b>Alfabe Turu:</b> A’dan Z’ye 28 harf, beş dakika. İpucunu okuyup o harfle başlayan kelimeyi yaz, bilmiyorsan pas geç. Geçtiğin harflere oklarla ya da kaydırarak dönebilirsin. Harflerin altındaki noktayı unutsan da kabul edilir. Günün turu herkeste aynıdır.</p>
   <p>Her oyun XP kazandırır. Seviyeni ve başarımlarını sağ üstteki seviye rozetinden görebilirsin.</p>
 </dialog>
 
@@ -93,6 +117,7 @@
     <details>
       <summary>XP nasıl kazanılır?</summary>
       <table id="xp-table"></table>
+      <p>* Alfabe antrenmanında.</p>
       <p>Sıralama ayrıdır: orada yalnızca günün kelimesi sayılır, böylece herkes eşit koşulda yarışır.</p>
     </details>
   </div>
@@ -104,6 +129,7 @@
     <div id="stat-modes" class="modes" role="group" aria-label="Mod">
       <button type="button" data-stat="daily">Günlük</button>
       <button type="button" data-stat="free">Sınırsız</button>
+      <button type="button" data-stat="abc">Alfabe</button>
     </div>
     <div id="stats-body"></div>
   </div>
@@ -132,7 +158,7 @@
   <ol id="my-rank" aria-label="Senin sıran"></ol>
   <button id="join" class="primary wide-button" hidden></button>
   <button id="rename" class="link" hidden>Görünen adımı değiştir</button>
-  <p class="privacy">Günün kelimesini ilk denemede bilen 6, altıncıda bilen 1 puan alır. Sınırsız mod puan vermez.</p>
+  <p class="privacy">Günün kelimesini ilk denemede bilen 6, altıncıda bilen 1 puan alır. Sınırsız mod ve Alfabe Turu puan vermez.</p>
 </dialog>
 
 <dialog id="name" aria-labelledby="name-title">
@@ -209,10 +235,13 @@
 
 <script src="words/tr.js"></script>
 <script src="game.js"></script>
+<script src="words/alfabe.js"></script>
+<script src="alfabe.js"></script>
 <script src="progress.js"></script>
 <script src="crest.js"></script>
 <script src="sync.js"></script>
 <script src="app.js"></script>
+<script src="alfabe-ui.js"></script>
 <script src="profile.js"></script>
 <script src="firebase-config.js"></script>
 <script type="module" src="account.js"></script>

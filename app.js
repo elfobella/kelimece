@@ -33,7 +33,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* bkz. yukarısı */ }
   };
 
-  let mode;          // 'daily' | 'free' | 'gift' (kampanya; cihaza kaydedilmez)
+  let mode;          // 'daily' | 'free' | 'abc' (alfabe-ui.js) | 'gift' (kampanya; cihaza kaydedilmez)
   let game;          // save.daily, save.free ya da kampanya oyunu
   let typed = '';
   let busy = false;  // kutular dönerken yeni tahmin gönderilemez ama harf yazılabilir
@@ -58,7 +58,7 @@
       save.daily = { day, answer: K.dailyAnswer(day, WORDS.answers), guesses: [], hard: false };
     }
     if (mode === 'free' && !save.free) newFree();
-    game = mode === 'gift' ? gift : save[mode];
+    game = mode === 'gift' ? gift : mode === 'abc' ? { answer: '', guesses: [] } : save[mode];
     typed = '';
     persist();
     draw();
@@ -180,6 +180,7 @@
   }
 
   function press(key) {
+    if (mode === 'abc' && !FOREIGN.has(key)) return globalThis.KelimeceGame.abcPress(key);
     if (over() || game.sending) return;
     if (key === 'enter') return busy ? undefined : submit();
     if (FOREIGN.has(key)) return toast(`Kelimelerde ${K.upper(key)} harfi yok`);
@@ -221,17 +222,22 @@
       const day = mode === 'daily' ? game.day : null;
       const tags = Progress.tagsOf({ mode, guesses: game.guesses, marks: game.guesses.map((g, i) => marksOf(i)), hard: game.hard, hour: new Date().getHours() });
       const result = { id: KelimeceSync.resultId(mode, day), mode, won: won(), tries: game.guesses.length, day, tags };
-      const before = Progress.summary(save.stats);
-      save.stats = KelimeceSync.applyResult(save.stats, result);
-      award = Progress.gained(before, Progress.summary(save.stats));
+      award = record(result);
       game.gain = award.xp; // sayfa yenilenince de görünsün
-      if (save.uid) save.pending.push(result);
     }
     persist(); // animasyondan önce: sayfa kapansa da tahmin kaybolmaz
     dispatchEvent(new Event('kelimece:progress'));
 
     await reveal(row, guess, K.score(guess, game.answer));
     if (award) dispatchEvent(new CustomEvent('kelimece:award', { detail: award }));
+  }
+
+  // Biten oyunu istatistiklere işler, kazanılanları döndürür.
+  function record(result) {
+    const before = Progress.summary(save.stats);
+    save.stats = KelimeceSync.applyResult(save.stats, result);
+    if (save.uid) save.pending.push(result);
+    return Progress.gained(before, Progress.summary(save.stats));
   }
 
   // Kampanya tahmini sunucuya yazılır, renkler oradan gelir.
@@ -303,6 +309,16 @@
   /* ---------- İstatistik ve paylaşma ---------- */
   // Profil penceresindeki istatistik sekmesi (pencereyi profile.js açar).
   function statsHtml(shown) {
+    if (shown === 'abc') {
+      const a = save.stats.abc || KelimeceSync.emptyAbc();
+      const known = a.daily + a.free;
+      return `<div class="figures">
+        <div><b>${a.played}</b><span>Tur</span></div>
+        <div><b>${a.best}</b><span>En iyi tur</span></div>
+        <div><b>${a.played ? Math.round(known / a.played) : 0}</b><span>Ortalama</span></div>
+        <div><b>${known}</b><span>Bilinen harf</span></div>
+      </div>`;
+    }
     const s = save.stats[shown];
     const top = Math.max(1, ...s.dist);
     return `
@@ -316,14 +332,15 @@
         <i>${i + 1}</i><span><b style="width:${(100 * n) / top}%">${n}</b></span></div>`).join('')}`;
   }
 
-  async function share() {
-    const text = K.shareText({
+  const share = () => copy(K.shareText({
       title: mode === 'daily' ? `#${game.day + 1}` : mode === 'gift' ? 'Hediyeli kelime' : 'Sınırsız',
       guesses: game.guesses,
       answer: mode === 'gift' ? game.guesses.at(-1) : game.answer,
       hard: game.hard,
       contrast: save.settings.contrast,
-    });
+    }));
+
+  async function copy(text) {
     try {
       await navigator.clipboard.writeText(text);
       toast('Sonuç kopyalandı');
@@ -402,6 +419,7 @@
       if (e.target.closest?.('button, a')) return; // odaktaki düğme kendi işini yapsın
       if (!e.repeat) press('enter');
     } else if (e.key === 'Backspace') press('back');
+    else if (e.key === ' ' && mode === 'abc' && !e.repeat && !e.target.closest?.('button, a')) press('pass');
     else {
       const c = K.lower(e.key);
       if (LETTERS.has(c)) press(c);
@@ -415,9 +433,10 @@
     });
   }
   const nextFree = () => { newFree(); start('free'); };
-  $('share').addEventListener('click', share);
+  $('share').addEventListener('click', () => { if (mode !== 'abc') share(); });
   $('again').addEventListener('click', (e) => {
     e.currentTarget.blur();
+    if (mode === 'abc') return;
     if (mode === 'gift') game.after();
     else if (mode === 'free') nextFree();
     else start('free');
@@ -472,7 +491,9 @@
   /* ---------- Diğer dosyaların kullandıkları ---------- */
   const answerOf = (day) => K.dailyAnswer(day, WORDS.answers);
   globalThis.KelimeceGame = {
-    KEY, save, today, answerOf, toast, petals, start, layout, persist, statsHtml,
+    KEY, save, today, answerOf, toast, petals, start, layout, persist, statsHtml, record, copy, animate, tick,
+    say: (text) => { if (!$('toast').classList.contains('on')) $('toast').textContent = text; }, // yalnızca ekran okuyucuya
+    abcPress: () => {}, // alfabe-ui.js doldurur
     mode: () => mode,
     isBusy: () => busy,
     // Eşitlemeden dönen kaydı alır. sent: gönderilen kopya; o sırada eklenen sonuçlar korunur.
@@ -493,7 +514,7 @@
     // Cihazdaki kaydı yeni bir misafir için temizler; ayarlar kalır.
     reset() {
       Object.assign(save, {
-        uid: null, name: '', guestId: KelimeceSync.resultId('guest'), pending: [], daily: null, free: null, recent: [],
+        uid: null, name: '', guestId: KelimeceSync.resultId('guest'), pending: [], daily: null, free: null, abc: null, recent: [],
         stats: { daily: K.emptyStats(), free: K.emptyStats() },
       });
       start(save.mode);
@@ -502,7 +523,7 @@
 
   applyContrast();
   layout();
-  start(save.mode === 'free' ? 'free' : 'daily');
+  if (save.mode !== 'abc') start(save.mode === 'free' ? 'free' : 'daily'); // alfabeyi kendi dosyası başlatır
   setInterval(tick, 1000);
   if (!save.seenHelp) {
     save.seenHelp = true;

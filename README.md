@@ -3,12 +3,13 @@
 Türkçe kelime tahmin oyunu: beş harfli gizli kelimeyi altı denemede bul.
 
 - **Günün kelimesi:** o gün herkeste aynı kelime, gece yarısı yenilenir. **Sınırsız:** istediğin kadar rastgele kelime.
+- **Alfabe Turu:** 28 harf, 5 dakika; ipucundan o harfle başlayan kelimeyi bul, pas geç, tur dönünce ya da oklarla geri dönüp yeniden dene. Günün turu ve sınırsız antrenman.
 - Türkçe Q klavye; ekrandan ya da fiziksel klavyeden. I/İ ayrımı doğru çalışır.
 - Telefona uygun klavye: harfler dokunulduğu anda yazılır, tuş aralarında ölü bölge yoktur, **Tahmin et** en altta geniş bir düğmedir, Sil basılı tutulunca satırı temizler.
 - Zor mod, yüksek karşıtlık (renk körlüğü), açık/koyu tema, istatistik ve seri, emojili sonuç kopyalama.
 - Yarım kalan oyun tarayıcıda saklanır.
 - Sıralama: bugün, bu hafta ve genel; günün kelimesinden 1 ile 6 arası puan.
-- Puan ve başarımlar: her oyun XP kazandırır; seviye ve unvanlar, basamaklı 14 başarım, seri ve seri kalkanı.
+- Puan ve başarımlar: her oyun XP kazandırır; seviye ve unvanlar, basamaklı 17 başarım, seri ve seri kalkanı.
 - Süreli kampanya: gizli kelimeyi ilk bilen üç kişiye hediye. Örnek verilerle önizleme: adresin sonuna `?ornek` ekle.
 - İsteğe bağlı üyelik: Google ya da e-posta ile giriş; istatistikler ve günün oyunu cihazlar arasında eşitlenir.
 
@@ -24,6 +25,7 @@ Testler: `npm test`
 | --- | --- |
 | `game.js` | Kurallar: renklendirme, zor mod, günün kelimesi, istatistik |
 | `app.js`, `style.css`, `index.html` | Arayüz |
+| `alfabe.js`, `alfabe-ui.js` | Alfabe Turu kuralları ve ekranı |
 | `account.js`, `sync.js` | Giriş ekranı ve hesapla eşitleme kuralları |
 | `progress.js` | XP, seviye ve başarım kuralları (istatistiklerden hesaplanır, ayrıca saklanmaz) |
 | `crest.js` | Unvana göre gelişen profil armaları |
@@ -33,6 +35,7 @@ Testler: `npm test`
 | `cloud.js` | Firebase bağlantısı |
 | `firebase-config.js`, `firestore.rules` | Firebase ayarı ve veri erişim kuralları |
 | `words/tr.js` | `answers` (cevap havuzu) ve `guesses` (kabul edilen diğer kelimeler) |
+| `words/alfabe.js` | Alfabe Turu soruları (`cevap\|ipucu`), bu oyun için yazıldı |
 
 Günün kelimesi `answers` sırasına göre gelir. Yeni cevapları **sona** ekle; araya eklemek ya da silmek sonraki günleri kaydırır.
 

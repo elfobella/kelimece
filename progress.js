@@ -6,6 +6,7 @@
     free: [40, 36, 30, 24, 20, 16],
     lost: { daily: 20, free: 4 },
     hard: { daily: 20, free: 5 },
+    abc: { daily: 5, free: 1 }, // Alfabe Turu'nda bilinen harf başına
     streak: (days) => Math.min(Math.max(days - 1, 0), 10) * 5, // en çok +50
   };
 
@@ -18,6 +19,8 @@
   const sum = (list) => list.reduce((a, b) => a + b, 0);
   const upTo = (n) => (s) => sum(s.daily.dist.slice(0, n)) + sum(s.free.dist.slice(0, n));
   const extra = (key) => (s) => s.extra?.[key] || 0;
+
+  const abc = (key) => (s) => s.abc?.[key] || 0;
 
   // goals: [hedef, XP]. Değerler yalnızca artar; kazanılan başarım geri alınmaz.
   const ACHIEVEMENTS = [
@@ -35,6 +38,9 @@
     { id: 'set', name: 'Tam Takım', text: () => '2, 3, 4, 5 ve 6. denemelerin hepsinde kelime bil', value: (s) => [1, 2, 3, 4, 5].filter((i) => s.daily.dist[i] + s.free.dist[i]).length, goals: [[5, 150]] },
     { id: 'early', name: 'Erkenci Kuş', text: (n) => `Günün kelimesini sabah 9’dan önce ${n} kez bil`, value: extra('early'), goals: [[1, 20], [10, 100], [30, 250]] },
     { id: 'night', name: 'Gece Kuşu', text: (n) => `Günün kelimesini 00.00 ile 05.00 arasında ${n} kez bil`, value: extra('night'), goals: [[1, 20], [10, 100], [30, 250]] },
+    { id: 'abc', name: 'Alfabe Gezgini', text: (n) => `Alfabe turlarında toplam ${n} harf bil`, value: (s) => abc('daily')(s) + abc('free')(s), goals: [[10, 20], [100, 100], [500, 300], [2000, 800]] },
+    { id: 'abcbest', name: 'Bilgi Küpü', text: (n) => `Bir alfabe turunda ${n} harf bil`, value: abc('best'), goals: [[10, 30], [15, 80], [20, 200], [25, 500]] },
+    { id: 'abcfull', name: "A'dan Z'ye", text: () => 'Bir alfabe turunda 28 harfin hepsini bil', value: abc('full'), goals: [[1, 1000]] },
   ];
 
   const gameXp = (s, mode) => sum(s.dist.map((n, i) => n * XP[mode][i])) + (s.played - s.wins) * XP.lost[mode];
@@ -59,7 +65,7 @@
       const done = tier === a.goals.length;
       return { id: a.id, name: a.name, text: a.text(goal), value, tier, tiers: a.goals.length, goal, reward, done, xp: sum(a.goals.slice(0, tier).map(([, x]) => x)) };
     });
-    const xp = gameXp(stats.daily, 'daily') + gameXp(stats.free, 'free') + (stats.extra?.xp || 0) + sum(achievements.map((a) => a.xp));
+    const xp = gameXp(stats.daily, 'daily') + gameXp(stats.free, 'free') + abc('daily')(stats) * XP.abc.daily + abc('free')(stats) * XP.abc.free + (stats.extra?.xp || 0) + sum(achievements.map((a) => a.xp));
     const level = levelOf(xp);
     const from = levelStart(level);
     const to = levelStart(level + 1);

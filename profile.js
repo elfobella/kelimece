@@ -1,4 +1,4 @@
-// Seviye, başarımlar ve kazanınca çıkan bildirimler.
+// Profil (arma, seviye, başarımlar, istatistik) ve kazanınca çıkan bildirimler.
 (function () {
   const Game = globalThis.KelimeceGame;
   const Progress = globalThis.KelimeceProgress;
@@ -34,6 +34,7 @@
     abc: 'M4 18L8.500 6h1L14 18M5.500 14h7M16 11h4.500L16 18h4.500',
     abcbest: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9',
     abcfull: 'M5 12a7 7 0 1 0 2.500-5.400M5 4.500v3.500h3.500M9 12l2.200 2.200L15.500 10',
+    xp: 'M12 3.500l2.500 5.300 5.800.700-4.300 4 1.200 5.700L12 16.300l-5.200 2.900L8 13.500l-4.300-4 5.800-.700z',
     shield: 'M12 3l7 2.500V11c0 5-3 8-7 10-4-2-7-5-7-10V5.500z',
   };
   const icon = (id) => {
@@ -56,15 +57,22 @@
   let now;
   function paint() {
     now = Progress.summary(save.stats);
-    for (const e of document.querySelectorAll('#open-stats .level, #result-xp .level')) Crest.paintLevel(e, now.level);
+    Crest.paintLevel(document.querySelector('#result-xp .level'), now.level);
+    const avatar = document.querySelector('#open-stats .avatar');
+    avatar.style.setProperty('--done', `${(100 * (now.xp - now.from)) / (now.to - now.from)}%`);
+    if (avatar.dataset.level !== String(now.level)) {
+      avatar.dataset.level = now.level;
+      avatar.querySelector('.face').innerHTML = Crest.crest(now.level);
+      avatar.querySelector('b').textContent = now.level;
+    }
     for (const e of document.querySelectorAll('#result-xp .meter i')) e.style.width = `${(100 * (now.xp - now.from)) / (now.to - now.from)}%`;
-    $('open-stats').setAttribute('aria-label', `Seviye ${now.level}. Profilin ve başarımların`);
+    $('open-stats').setAttribute('aria-label', `Profilin: ${now.title}, seviye ${now.level}`);
     $('result-xp').setAttribute('aria-label', `${$('gain').textContent} Seviye ${now.level}. Profilini aç`);
     if ($('stats').open) drawProfile();
   }
 
   /* ---------- Profil ---------- */
-  let view = 'badges';
+  let view = 'home';
   let shown = 'daily';
 
   function badgeRow(a) {
@@ -88,8 +96,17 @@
     return li;
   }
 
-  // Başlık: kendi arman ya da Armalar sekmesinde dokunulan armanın önizlemesi.
+  function nearestRow() {
+    const li = badgeRow(now.nearest);
+    li.classList.add('nearest');
+    li.prepend(el('span', 'tag', 'En yakın hedefin'));
+    return li;
+  }
+
+  // Başlık: kendi arman ya da aşağıda dokunulan armanın önizlemesi.
   let preview = null; // önizlenen unvanın sırası
+  const account = () => globalThis.KelimeceAccount?.user() ?? null;
+  const nameOf = () => save.name || account()?.displayName || (save.uid || account() ? 'Oyuncu' : 'Misafir');
   function drawRank() {
     const mine = Crest.rankOf(now.level);
     const rank = preview ?? mine;
@@ -102,15 +119,15 @@
     $('rank').style.setProperty('--dot', look.dot);
     $('rank').dataset.rank = rank;
     $('rank-crest').innerHTML = Crest.crest(from);
-    $('stats-title').textContent = title;
-    $('rank-level').textContent = own ? [save.name, `Seviye ${now.level}`].filter(Boolean).join(' · ') : locked ? `Seviye ${from} olunca açılır` : `Seviye ${from} ile kazandın`;
+    $('stats-title').textContent = own ? nameOf() : title;
+    $('rank-level').textContent = own ? `${title} · Seviye ${now.level}` : locked ? `Seviye ${from} olunca açılır` : `Seviye ${from} ile kazandın`;
     const { all, lit } = Crest.dots(now.level, mine);
     $('rank-dots').replaceChildren(...(own ? Array.from({ length: all }, (_, i) => el('i', i < lit ? 'lit' : '')) : []));
     const goal = locked ? Progress.levelStart(from) : now.to;
     const start = locked ? 0 : now.from;
     document.querySelector('#rank .meter').hidden = !own && !locked;
     document.querySelector('#rank .meter i').style.width = `${(100 * (now.xp - start)) / (goal - start)}%`;
-    $('rank-left').textContent = own ? `Sonraki seviyeye ${num(goal - now.xp)} XP` : locked ? `${num(goal - now.xp)} XP kaldı` : '';
+    $('rank-left').textContent = own ? `Seviye ${now.level + 1} için ${num(goal - now.xp)} XP` : locked ? `${num(goal - now.xp)} XP kaldı` : '';
   }
 
   function drawLooks() {
@@ -130,11 +147,51 @@
       });
       return b;
     }));
+    const here = $('looks').children[preview ?? mine];
+    $('looks').scrollLeft = here.offsetLeft - ($('looks').clientWidth - here.offsetWidth) / 2;
+  }
+
+  function drawTiles() {
+    const { daily, free, abc } = save.stats;
+    const played = daily.played + free.played;
+    const wins = daily.wins + free.wins;
+    $('tiles').replaceChildren(...[
+      ['xp', num(now.xp), 'Toplam XP'],
+      ['wins', num(wins), 'Bilinen kelime'],
+      ['sharp', played ? `%${Math.round((100 * wins) / played)}` : '–', 'Kazanma oranı'],
+      ['abc', abc?.best ? `${abc.best}/28` : '–', 'Alfabe rekoru'],
+    ].map(([id, value, label]) => {
+      const d = el('div', `tile-${id}`);
+      const text = el('span');
+      text.append(el('b', '', value), el('small', '', label));
+      d.append(icon(id), text);
+      return d;
+    }));
+  }
+
+  // Vitrin: en ileri basamaktaki dört başarım ve en yakın hedef.
+  function drawCase() {
+    const top = now.achievements.filter((a) => a.tier).sort((a, b) => b.tier / b.tiers - a.tier / a.tiers || b.xp - a.xp).slice(0, 4);
+    $('case').replaceChildren(...top.map((a) => {
+      const d = el('div');
+      d.append(medal(a.id, a.tier, a.tiers), el('small', '', a.name));
+      return d;
+    }));
+    $('case').hidden = !top.length;
+    $('nearest').replaceChildren(...(now.nearest ? [nearestRow()] : []));
+  }
+
+  function drawAccount() {
+    $('stats-guest').hidden = !!save.uid || !!account() || !document.documentElement.classList.contains('accounts');
+    $('account-nick').textContent = save.name || 'Henüz seçmedin';
+    $('edit-name').textContent = save.name ? 'Değiştir' : 'Ad seç';
   }
 
   function drawProfile() {
     drawRank();
-    drawLooks();
+    drawTiles();
+    drawCase();
+    drawAccount();
     const s = save.stats.daily;
     const days = K.currentStreak(s, Game.today());
     const shields = s.shield || 0;
@@ -147,33 +204,31 @@
     $('streak').replaceChildren(icon('streak'), text, ...Array.from({ length: shields }, () => icon('shield')));
 
     for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.view === view);
-    $('view-badges').hidden = view !== 'badges';
-    $('view-looks').hidden = view !== 'looks';
-    $('view-numbers').hidden = view !== 'numbers';
+    for (const v of ['home', 'badges', 'numbers']) $(`view-${v}`).hidden = view !== v;
+    if (view === 'home') drawLooks(); // kaydırma yeri ancak görünürken hesaplanır
     $('badge-count').textContent = `${now.total} başarımdan ${now.unlocked} tanesi açıldı`;
     // En yakın hedef başta, bitenler sonda.
     const rest = now.achievements.filter((a) => a !== now.nearest).sort((a, b) => a.done - b.done);
-    $('badges').replaceChildren(...[now.nearest, ...rest].filter(Boolean).map(badgeRow));
-    if (now.nearest) {
-      $('badges').firstChild.classList.add('nearest');
-      $('badges').firstChild.prepend(el('span', 'tag', 'En yakın hedefin'));
-    }
+    $('badges').replaceChildren(...(now.nearest ? [nearestRow()] : []), ...rest.map(badgeRow));
     for (const b of $('stat-modes').children) b.setAttribute('aria-pressed', b.dataset.stat === shown);
     $('stats-body').innerHTML = Game.statsHtml(shown);
-    $('stats-guest').hidden = !!save.uid || !document.documentElement.classList.contains('accounts');
   }
 
   function open() {
     if (Game.isBusy()) return;
     hideAward();
     preview = null;
+    view = 'home';
     shown = ['free', 'abc'].includes(Game.mode()) ? Game.mode() : 'daily';
+    if (!$('stats').open) $('stats').showModal();
     drawProfile();
-    $('stats').showModal();
     $('stats').scrollTop = 0;
   }
   $('open-stats').addEventListener('click', open);
   $('result-xp').addEventListener('click', open);
+  $('stats').addEventListener('scroll', () => $('stats').classList.toggle('scrolled', $('stats').scrollTop > 230), { passive: true });
+  $('all-badges').addEventListener('click', () => { view = 'badges'; preview = null; drawProfile(); });
+  $('edit-name').addEventListener('click', () => globalThis.KelimeceLeague?.rename());
   $('views').addEventListener('click', (e) => { view = e.target.closest('button')?.dataset.view ?? view; preview = null; drawProfile(); });
   $('stat-modes').addEventListener('click', (e) => { shown = e.target.closest('button')?.dataset.stat ?? shown; drawProfile(); });
 
@@ -234,7 +289,7 @@
     if (!items.length) return;
     queue = items;
     nextAward();
-    if (level && !calm.matches) document.querySelector('#open-stats .level').animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], { duration: 500 });
+    if (level && !calm.matches) document.querySelector('#open-stats .avatar').animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], { duration: 500 });
   });
   $('award').addEventListener('click', open);
   addEventListener('kelimece:mode', hideAward);

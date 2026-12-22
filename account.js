@@ -30,24 +30,22 @@ if (config) {
   let signup = false;
 
   /* ---------- Arayüz ---------- */
+  // Giriş ekranı ayrı penceredir, açık hesabın işlemleri profilin içindedir.
   const say = (text, bad = false) => {
-    $('account-message').textContent = text;
-    $('account-message').classList.toggle('bad', bad);
-    if (text) $('account-message').scrollIntoView({ block: 'nearest' });
+    const box = $(!$('account').open && auth?.currentUser ? 'profile-message' : 'account-message');
+    for (const e of [$('profile-message'), $('account-message')]) e.textContent = '';
+    box.textContent = text;
+    box.classList.toggle('bad', bad);
+    if (text) box.scrollIntoView({ block: 'nearest' });
   };
 
   function paint() {
     const user = auth?.currentUser;
-    const name = user?.displayName || user?.email || '';
-    $('open-account').classList.toggle('in', !!user);
-    $('open-account').setAttribute('aria-label', user ? 'Hesabım' : 'Giriş yap');
-    $('account-initial').textContent = user ? [...name][0].toLocaleUpperCase('tr') : '';
     $('signed-out').hidden = !!user;
     $('signed-in').hidden = !user;
     $('delete-form').hidden = true;
-    $('account-title').textContent = user ? 'Hesabım' : signup ? 'Kayıt ol' : 'Giriş yap';
+    $('account-title').textContent = signup ? 'Kayıt ol' : 'Giriş yap';
     if (user) {
-      $('account-name').textContent = user.displayName || '';
       $('account-email').textContent = user.email || '';
       return;
     }
@@ -61,7 +59,7 @@ if (config) {
 
   // Düğmeleri kilitler, hatayı Türkçe gösterir. Başarılıysa true döner.
   async function run(action) {
-    const buttons = [...$('account').querySelectorAll('button:not(.close)')];
+    const buttons = [...document.querySelectorAll('#account button:not(.close), #signed-in button')];
     buttons.forEach((b) => { b.disabled = true; });
     say('');
     try {
@@ -84,6 +82,7 @@ if (config) {
       ({ fb, auth, db } = c);
       fb.onAuthStateChanged(auth, (user) => {
         paint();
+        dispatchEvent(new Event('kelimece:stats'));
         if (user) syncQuietly();
         dispatchEvent(new Event('kelimece:account'));
       });
@@ -165,10 +164,10 @@ if (config) {
       else say('Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.', true);
     }
   }
-  $('open-account').hidden = false;
   document.documentElement.classList.add('accounts');
-  $('open-account').addEventListener('click', open);
-  $('stats-login').addEventListener('click', () => { $('stats').close(); open(); });
+  $('stats-login').addEventListener('click', open); // profil arkada açık kalır
+  // Pencere açıkken eski oturum tanındıysa form gerekmez.
+  addEventListener('kelimece:synced', () => { if (auth.currentUser) $('account').close(); });
 
   for (const [id, value] of [['tab-login', false], ['tab-signup', true]]) {
     $(id).addEventListener('click', () => { signup = value; say(''); paint(); });
@@ -212,7 +211,7 @@ if (config) {
     });
     if (!ok) return say('Son sonuçların henüz kaydedilemedi. Bağlantını kontrol edip yeniden dene.', true);
     Game.reset();
-    $('account').close();
+    $('stats').close();
     Game.toast('Çıkış yapıldı');
   });
 
@@ -222,6 +221,7 @@ if (config) {
     $('delete-password-row').hidden = !usesPassword();
     $('delete-password').required = usesPassword();
     $('delete-form').hidden = false;
+    $('delete-form').scrollIntoView({ block: 'nearest' });
   });
   $('delete-cancel').addEventListener('click', () => { say(''); $('delete-form').hidden = true; });
   $('delete-form').addEventListener('submit', async (e) => {
@@ -243,7 +243,7 @@ if (config) {
     deleting = false;
     if (!ok) return;
     Game.reset();
-    $('account').close();
+    $('stats').close();
     Game.toast('Hesabın ve kayıtların silindi', 2600);
   });
 

@@ -29,7 +29,7 @@ Testler: `npm test`
 | `account.js`, `sync.js` | Giriş ekranı ve hesapla eşitleme kuralları |
 | `progress.js` | XP, seviye ve başarım kuralları (istatistiklerden hesaplanır, ayrıca saklanmaz) |
 | `crest.js` | Unvana göre gelişen profil armaları |
-| `profile.js` | Profil penceresi ve başarım bildirimleri |
+| `profile.js` | Profil sayfası (seviye, arma, başarımlar, istatistik, hesap) ve bildirimler |
 | `league.js`, `sample.js` | Sıralama ve kampanya arayüzü, örnek veriler |
 | `yonetim.html`, `admin.js` | Kampanya oluşturma ve kazananları görme |
 | `cloud.js` | Firebase bağlantısı |

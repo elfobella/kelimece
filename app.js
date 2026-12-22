@@ -2,7 +2,8 @@
   const K = Kelimece;
   const WORDS = KELIMECE_WORDS;
   const VALID = new Set([...WORDS.answers, ...WORDS.guesses]);
-  const ROWS = ['ertyuıopğü', 'asdfghjklşi', 'zcvbnmöç'];
+  const ROWS = ['qwertyuıopğü', 'asdfghjklşi', 'zxcvbnmöç'];
+  const FOREIGN = new Set('qwx'); // Q klavyede yerleri var ama hiçbir kelimede geçmezler
   const LETTERS = new Set(ROWS.join(''));
   const PRAISE = ['İnanılmaz!', 'Muhteşem!', 'Harika!', 'Çok iyi!', 'Güzel!', 'Ucu ucuna!'];
   const MARK_NAME = { correct: 'doğru yerde', present: 'yanlış yerde', absent: 'kelimede yok' };
@@ -19,6 +20,7 @@
     stats: { daily: K.emptyStats(), free: K.emptyStats() },
     settings: { hard: false, contrast: false },
     seenHelp: false,
+    name: '',      // sıralamada görünen ad
     uid: null,     // giriş yapıldıysa bu kaydın sahibi
     guestId: KelimeceSync.resultId('guest'), // misafir kaydı hesaba yalnızca bir kez eklensin diye
     pending: [],   // hesaba henüz işlenmemiş sonuçlar
@@ -30,11 +32,14 @@
     try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* bkz. yukarısı */ }
   };
 
-  let game;          // save.daily ya da save.free
+  let mode;          // 'daily' | 'free' | 'gift' (kampanya; cihaza kaydedilmez)
+  let game;          // save.daily, save.free ya da kampanya oyunu
   let typed = '';
   let busy = false;  // kutular dönerken yeni tahmin gönderilemez ama harf yazılabilir
   const today = () => K.dayIndex(new Date());
-  const won = () => game.guesses.at(-1) === game.answer;
+  // Kampanyada cevap bilinmez: renkler sunucudan gelir.
+  const marksOf = (i) => game.marks?.[i] ?? K.score(game.guesses[i], game.answer);
+  const won = () => !!game.guesses.length && marksOf(game.guesses.length - 1).every((m) => m === 'correct');
   const over = () => won() || game.guesses.length === K.TRIES;
 
   function newFree() {
@@ -44,17 +49,19 @@
     save.free = { answer, guesses: [], hard: false };
   }
 
-  function start(mode) {
-    save.mode = mode;
+  function start(next, gift) {
+    mode = next;
+    if (mode !== 'gift') save.mode = mode;
     if (mode === 'daily' && save.daily?.day !== today()) {
       const day = today();
       save.daily = { day, answer: K.dailyAnswer(day, WORDS.answers), guesses: [], hard: false };
     }
     if (mode === 'free' && !save.free) newFree();
-    game = save[mode];
+    game = mode === 'gift' ? gift : save[mode];
     typed = '';
     persist();
     draw();
+    dispatchEvent(new CustomEvent('kelimece:mode', { detail: mode }));
   }
 
   /* ---------- Çizim ---------- */
@@ -87,11 +94,11 @@
   };
 
   function draw() {
-    const rows = game.guesses.map((g) => line(g, K.score(g, game.answer)));
+    const rows = game.guesses.map((g, i) => line(g, marksOf(i)));
     if (rows.length < K.TRIES) rows.push(over() ? line() : activeLine());
     while (rows.length < K.TRIES) rows.push(line());
     $('board').replaceChildren(...rows);
-    for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === save.mode);
+    for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === mode);
     paintKeys();
     paintSubmit();
     drawResult();
@@ -100,17 +107,18 @@
   function paintKeys() {
     const rank = { absent: 0, present: 1, correct: 2 };
     const best = {};
-    for (const g of game.guesses) {
-      K.score(g, game.answer).forEach((m, i) => {
+    game.guesses.forEach((g, n) => {
+      marksOf(n).forEach((m, i) => {
         if (!(g[i] in best) || rank[m] > rank[best[g[i]]]) best[g[i]] = m;
       });
-    }
+    });
     for (const k of document.querySelectorAll('.key[data-key]')) {
       const c = k.dataset.key;
       if (c.length > 1) continue;
       k.classList.remove('correct', 'present', 'absent');
-      if (best[c]) k.classList.add(best[c]);
-      k.setAttribute('aria-label', K.upper(c) + (best[c] ? `, ${MARK_NAME[best[c]]}` : ''));
+      const mark = FOREIGN.has(c) ? 'absent' : best[c];
+      if (mark) k.classList.add(mark);
+      k.setAttribute('aria-label', K.upper(c) + (mark ? `, ${MARK_NAME[mark]}` : ''));
     }
   }
 
@@ -128,7 +136,16 @@
     $('keyboard').classList.toggle('off', done);
     $('keyboard').inert = done;
     if (!done) return;
-    const daily = save.mode === 'daily';
+    $('share').hidden = mode === 'gift' && !won();
+    if (mode === 'gift') {
+      const { title, word, note } = game.result(won());
+      $('result-text').textContent = title;
+      $('result-word').textContent = word;
+      $('result-note').textContent = note;
+      $('again').textContent = 'Kazananlara bak';
+      return;
+    }
+    const daily = mode === 'daily';
     const word = document.createElement('a');
     word.href = `https://sozluk.gov.tr/?ara=${encodeURIComponent(game.answer)}`;
     word.target = '_blank';
@@ -159,8 +176,9 @@
   }
 
   function press(key) {
-    if (over()) return;
+    if (over() || game.sending) return;
     if (key === 'enter') return busy ? undefined : submit();
+    if (FOREIGN.has(key)) return toast(`Kelimelerde ${K.upper(key)} harfi yok`);
     if (key === 'clear') typed = '';
     else if (key === 'back') typed = typed.slice(0, -1);
     else if (typed.length < K.LENGTH) typed += key;
@@ -182,6 +200,7 @@
     if (typed.length < K.LENGTH) return reject('Harf eksik');
     if (!VALID.has(typed)) return reject('Bu kelime listemizde yok');
     if (game.guesses.includes(typed)) return reject('Bunu zaten denedin');
+    if (game.gift) return submitGift();
     if (save.settings.hard) {
       const error = K.hardModeError(typed, game.guesses, game.answer);
       if (error) return reject(error);
@@ -194,16 +213,40 @@
     typed = '';
     paintSubmit();
     if (over()) {
-      const day = save.mode === 'daily' ? game.day : null;
-      const result = { id: KelimeceSync.resultId(save.mode, day), mode: save.mode, won: won(), tries: game.guesses.length, day };
+      const day = mode === 'daily' ? game.day : null;
+      const result = { id: KelimeceSync.resultId(mode, day), mode, won: won(), tries: game.guesses.length, day };
       save.stats = KelimeceSync.applyResult(save.stats, result);
       if (save.uid) save.pending.push(result);
     }
     persist(); // animasyondan önce: sayfa kapansa da tahmin kaybolmaz
     dispatchEvent(new Event('kelimece:progress'));
 
+    await reveal(row, guess, K.score(guess, game.answer));
+  }
+
+  // Kampanya tahmini sunucuya yazılır, renkler oradan gelir.
+  async function submitGift() {
+    const guess = typed;
+    const row = $('board').children[game.guesses.length];
+    busy = game.sending = true;
+    $('submit').textContent = 'Kontrol ediliyor…';
+    try {
+      const marks = await game.send(guess);
+      game.guesses.push(guess);
+      game.marks.push(marks);
+      typed = '';
+      game.sending = false;
+      await reveal(row, guess, marks);
+    } catch (e) {
+      busy = game.sending = false;
+      paintSubmit();
+      reject(e.message);
+    }
+  }
+
+  async function reveal(row, guess, marks) {
     busy = true;
-    const marks = K.score(guess, game.answer);
+    paintSubmit();
     if (!calm.matches) {
       marks.forEach((m, i) => {
         const t = row.children[i];
@@ -249,8 +292,9 @@
 
   /* ---------- İstatistik ve paylaşma ---------- */
   function openStats() {
-    const daily = save.mode === 'daily';
-    const s = save.stats[save.mode];
+    const shown = mode === 'gift' ? 'daily' : mode;
+    const daily = shown === 'daily';
+    const s = save.stats[shown];
     const top = Math.max(1, ...s.dist);
     $('stats-title').textContent = daily ? 'Günün kelimesi' : 'Sınırsız mod';
     $('stats-body').innerHTML = `
@@ -260,7 +304,7 @@
         <div><b>${K.currentStreak(s, daily ? today() : null)}</b><span>Seri</span></div>
         <div><b>${s.best}</b><span>En iyi seri</span></div>
       </div>
-      ${s.dist.map((n, i) => `<div class="bar ${over() && won() && game.guesses.length === i + 1 ? 'last' : ''}">
+      ${s.dist.map((n, i) => `<div class="bar ${mode === shown && over() && won() && game.guesses.length === i + 1 ? 'last' : ''}">
         <i>${i + 1}</i><span><b style="width:${(100 * n) / top}%">${n}</b></span></div>`).join('')}`;
     $('stats-guest').hidden = !!save.uid || !document.documentElement.classList.contains('accounts');
     $('stats').showModal();
@@ -268,9 +312,9 @@
 
   async function share() {
     const text = K.shareText({
-      title: save.mode === 'daily' ? `#${game.day + 1}` : 'Sınırsız',
+      title: mode === 'daily' ? `#${game.day + 1}` : mode === 'gift' ? 'Hediyeli kelime' : 'Sınırsız',
       guesses: game.guesses,
-      answer: game.answer,
+      answer: mode === 'gift' ? game.guesses.at(-1) : game.answer,
       hard: game.hard,
       contrast: save.settings.contrast,
     });
@@ -286,7 +330,7 @@
 
   function tick() {
     // Gece yarısı: bitmiş ya da başlanmamış günlük oyun yenilenir, süren oyun kesilmez.
-    if (save.mode === 'daily' && game.day !== today() && !busy && (over() || (!game.guesses.length && !typed))) {
+    if (mode === 'daily' && game.day !== today() && !busy && (over() || (!game.guesses.length && !typed))) {
       start('daily');
     }
     const el = $('countdown');
@@ -361,18 +405,19 @@
   for (const b of document.querySelectorAll('[data-mode]')) {
     b.addEventListener('click', () => {
       b.blur();
-      if (!busy && save.mode !== b.dataset.mode) start(b.dataset.mode);
+      if (!busy && mode !== b.dataset.mode) start(b.dataset.mode);
     });
   }
   const nextFree = () => { newFree(); start('free'); };
   $('share').addEventListener('click', share);
   $('again').addEventListener('click', (e) => {
     e.currentTarget.blur();
-    if (save.mode === 'free') nextFree();
+    if (mode === 'gift') game.after();
+    else if (mode === 'free') nextFree();
     else start('free');
   });
 
-  $('open-help').addEventListener('click', () => $('help').showModal());
+  $('open-help').addEventListener('click', () => { $('settings').close(); $('help').showModal(); });
   $('open-stats').addEventListener('click', () => { if (!busy) openStats(); });
   $('open-settings').addEventListener('click', () => $('settings').showModal());
   for (const d of document.querySelectorAll('dialog')) {
@@ -412,10 +457,18 @@
     ex.append(line(ex.dataset.word, marks));
   }
 
-  /* ---------- Hesap (account.js kullanır) ---------- */
+  // Az yer varsa (kısa ekran ya da kampanya şeridi) başlık tek satıra iner.
+  function layout() {
+    const strip = $('strip').hidden ? 0 : 56;
+    document.documentElement.classList.toggle('compact', innerHeight - strip < 620);
+  }
+  addEventListener('resize', layout);
+
+  /* ---------- Diğer dosyaların kullandıkları ---------- */
   const answerOf = (day) => K.dailyAnswer(day, WORDS.answers);
   globalThis.KelimeceGame = {
-    KEY, save, today, answerOf, toast,
+    KEY, save, today, answerOf, toast, petals, start, layout,
+    isBusy: () => busy,
     // Eşitlemeden dönen kaydı alır. sent: gönderilen kopya; o sırada eklenen sonuçlar korunur.
     async adopt(uid, cloud, sent) {
       while (busy) await wait(100);
@@ -426,13 +479,14 @@
       const best = KelimeceSync.pickDaily(cloud.daily, save.daily, today(), answerOf);
       const changed = best && best.day === today() && best.guesses.join() !== (save.daily?.guesses.join() ?? '');
       if (changed) save.daily = { ...best, answer: answerOf(best.day) };
-      if (changed && save.mode === 'daily') start('daily');
+      save.name = cloud.name || '';
+      if (changed && mode === 'daily') start('daily');
       else persist();
     },
     // Cihazdaki kaydı yeni bir misafir için temizler; ayarlar kalır.
     reset() {
       Object.assign(save, {
-        uid: null, guestId: KelimeceSync.resultId('guest'), pending: [], daily: null, free: null, recent: [],
+        uid: null, name: '', guestId: KelimeceSync.resultId('guest'), pending: [], daily: null, free: null, recent: [],
         stats: { daily: K.emptyStats(), free: K.emptyStats() },
       });
       start(save.mode);
@@ -440,6 +494,7 @@
   };
 
   applyContrast();
+  layout();
   start(save.mode === 'free' ? 'free' : 'daily');
   setInterval(tick, 1000);
   if (!save.seenHelp) {

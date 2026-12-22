@@ -1,0 +1,118 @@
+// Kampanya oluşturma ve kazananları görme. Yetkiyi bu sayfa değil firestore.rules denetler.
+import { config, load } from './cloud.js';
+
+const K = globalThis.Kelimece;
+const WORDS = globalThis.KELIMECE_WORDS;
+const ALL = [...WORDS.answers, ...WORDS.guesses];
+const $ = (id) => document.getElementById(id);
+const say = (text, bad = false) => { $('message').textContent = text; $('message').className = bad ? 'bad' : ''; };
+const date = (ms) => new Date(ms).toLocaleString('tr', { dateStyle: 'medium', timeStyle: 'short' });
+const local = (d) => new Date(d - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 16);
+let fb;
+let db;
+
+async function start() {
+  if (!config) { $('gate').textContent = 'Firebase ayarı yok.'; return; }
+  const c = await load();
+  ({ fb, db } = c);
+  const user = c.auth.currentUser;
+  if (!user) { $('gate').textContent = 'Önce oyunda giriş yap, sonra bu sayfayı yenile.'; return; }
+  if (!(await fb.getDoc(fb.doc(db, 'admins', user.uid))).exists()) {
+    const id = document.createElement('code');
+    id.textContent = user.uid;
+    $('gate').replaceChildren('Bu hesap yönetici değil. Firebase konsolunda Firestore bölümünde “admins” adlı bir koleksiyon aç ve belge kimliği olarak şunu yaz: ', id);
+    return;
+  }
+  $('gate').hidden = true;
+  $('panel').hidden = false;
+  const begin = new Date();
+  begin.setMinutes(60, 0, 0);
+  $('start').value = local(begin);
+  $('end').value = local(new Date(+begin + 864e5));
+  await list();
+}
+
+$('random').addEventListener('click', () => { $('word').value = WORDS.answers[Math.floor(Math.random() * WORDS.answers.length)]; });
+
+$('new').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const word = K.lower($('word').value.trim());
+  const begin = new Date($('start').value);
+  const end = new Date($('end').value);
+  if (!ALL.includes(word)) return say('Gizli kelime oyunun listesinde yok. Başka bir kelime seç.', true);
+  if (!(end > begin) || end <= Date.now()) return say('Bitiş, başlangıçtan ve şu andan sonra olmalı.', true);
+  $('create').disabled = true;
+  $('bar').hidden = false;
+  say('Kelimeler hazırlanıyor, sayfayı kapatma…');
+  try {
+    const ref = fb.doc(fb.collection(db, 'campaigns'));
+    // Her tahminin renkleri önceden yazılır. Kampanya en son açılır: yarım kalan yükleme oyunculara görünmez.
+    for (let i = 0; i < ALL.length; i += 400) {
+      const batch = fb.writeBatch(db);
+      for (const w of ALL.slice(i, i + 400)) batch.set(fb.doc(ref, 'marks', w), { m: K.score(w, word).map((m) => m[0]).join('') });
+      await batch.commit();
+      $('bar').value = Math.min(1, (i + 400) / ALL.length);
+    }
+    await fb.setDoc(fb.doc(ref, 'private', 'answer'), { word });
+    await fb.setDoc(ref, {
+      title: $('title').value.trim(),
+      prizes: ['p1', 'p2', 'p3'].map((id) => $(id).value.trim()),
+      start: fb.Timestamp.fromDate(begin),
+      end: fb.Timestamp.fromDate(end),
+    });
+    $('new').reset();
+    say('Kampanya hazır. Oyunun üst kısmında görünecek.');
+    await list();
+  } catch (err) {
+    console.error(err);
+    say(err.code === 'resource-exhausted' ? 'Firebase’in günlük ücretsiz yazma sınırı doldu. Yarın yeniden dene.' : 'Kampanya oluşturulamadı. Bağlantını kontrol edip yeniden dene.', true);
+  } finally {
+    $('create').disabled = false;
+    $('bar').hidden = true;
+  }
+});
+
+async function list() {
+  const found = await fb.getDocs(fb.query(fb.collection(db, 'campaigns'), fb.orderBy('end', 'desc'), fb.limit(20)));
+  $('list').replaceChildren(...await Promise.all(found.docs.map(card)));
+  if (found.empty) $('list').textContent = 'Henüz kampanya yok.';
+}
+
+async function card(d) {
+  const c = d.data();
+  const [answer, wins, tries] = await Promise.all([
+    fb.getDoc(fb.doc(d.ref, 'private', 'answer')),
+    fb.getDocs(fb.query(fb.collection(d.ref, 'winners'), fb.orderBy('at'), fb.limit(10))),
+    fb.getDocs(fb.collection(d.ref, 'attempts')),
+  ]);
+  const mail = new Map(tries.docs.map((t) => [t.data().uid, t.id]));
+  const box = document.createElement('article');
+  const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; box.append(e); return e; };
+  add('h3', c.title);
+  add('p', `${date(c.start.toMillis())} – ${date(c.end.toMillis())}`);
+  add('p', `Kelime: ${K.upper(answer.data()?.word ?? '?')} · ${tries.size} katılımcı`);
+  if (wins.empty) add('p', 'Henüz bilen yok.');
+  else {
+    const ol = add('ol', '');
+    ol.append(...wins.docs.map((w, i) => {
+      const li = document.createElement('li');
+      const v = w.data();
+      li.textContent = `${v.name}, ${mail.get(w.id) ?? 'hesabı silinmiş'}, ${v.tries}. denemede, ${new Date(v.at.toMillis()).toLocaleString('tr')}${i < 3 ? ` → ${c.prizes[i]}` : ''}`;
+      return li;
+    }));
+  }
+  const del = add('button', 'Kampanyayı sil');
+  del.className = 'danger';
+  let sure = false;
+  del.addEventListener('click', async () => {
+    if (!sure) { sure = true; del.textContent = 'Emin misin? Kazananlar da silinir'; return; }
+    del.disabled = true;
+    // Kampanya silinince renk kayıtları (marks) kimseye açılmaz; silme kotasını doldurmamak için bırakılır.
+    await fb.deleteDoc(d.ref);
+    for (const x of [...wins.docs, ...tries.docs, answer]) await fb.deleteDoc(x.ref);
+    await list();
+  });
+  return box;
+}
+
+start().catch((e) => { console.error(e); $('gate').textContent = 'Bağlantı kurulamadı. Sayfayı yenile.'; });

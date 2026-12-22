@@ -3,10 +3,12 @@
 Türkçe kelime tahmin oyunu: beş harfli gizli kelimeyi altı denemede bul.
 
 - **Günün kelimesi:** o gün herkeste aynı kelime, gece yarısı yenilenir. **Sınırsız:** istediğin kadar rastgele kelime.
-- Türkçe klavye; ekrandan ya da fiziksel klavyeden. I/İ ayrımı doğru çalışır.
+- Türkçe Q klavye; ekrandan ya da fiziksel klavyeden. I/İ ayrımı doğru çalışır.
 - Telefona uygun klavye: harfler dokunulduğu anda yazılır, tuş aralarında ölü bölge yoktur, **Tahmin et** en altta geniş bir düğmedir, Sil basılı tutulunca satırı temizler.
 - Zor mod, yüksek karşıtlık (renk körlüğü), açık/koyu tema, istatistik ve seri, emojili sonuç kopyalama.
 - Yarım kalan oyun tarayıcıda saklanır.
+- Sıralama: bugün, bu hafta ve genel; günün kelimesinden 1 ile 6 arası puan.
+- Süreli kampanya: gizli kelimeyi ilk bilen üç kişiye hediye. Örnek verilerle önizleme: adresin sonuna `?ornek` ekle.
 - İsteğe bağlı üyelik: Google ya da e-posta ile giriş; istatistikler ve günün oyunu cihazlar arasında eşitlenir.
 
 ## Çalıştırma
@@ -22,6 +24,9 @@ Testler: `npm test`
 | `game.js` | Kurallar: renklendirme, zor mod, günün kelimesi, istatistik |
 | `app.js`, `style.css`, `index.html` | Arayüz |
 | `account.js`, `sync.js` | Giriş ekranı ve hesapla eşitleme kuralları |
+| `league.js`, `sample.js` | Sıralama ve kampanya arayüzü, örnek veriler |
+| `yonetim.html`, `admin.js` | Kampanya oluşturma ve kazananları görme |
+| `cloud.js` | Firebase bağlantısı |
 | `firebase-config.js`, `firestore.rules` | Firebase ayarı ve veri erişim kuralları |
 | `words/tr.js` | `answers` (cevap havuzu) ve `guesses` (kabul edilen diğer kelimeler) |
 
@@ -38,6 +43,16 @@ Günün kelimesi `answers` sırasına göre gelir. Yeni cevapları **sona** ekle
 5. **Project settings → Your apps → Web**: uygulama ekle ve verilen `firebaseConfig` nesnesini `firebase-config.js` dosyasında `null` yerine koy.
 
 `firebaseConfig` değerleri tarayıcıya zaten gönderilir, gizli değildir. Servis hesabı anahtarlarını (private key) bu depoya asla koyma.
+
+## Kampanya
+
+1. `firestore.rules` değiştiğinde içeriğini Firebase konsolunda **Firestore → Rules** sekmesine yapıştırıp yayımla. **Kodu yayına almadan önce** yapılmalı.
+2. Oyunda giriş yapıp `yonetim.html` sayfasını aç; gösterilen kimlikle Firestore'da `admins` koleksiyonuna boş bir belge ekle.
+3. Aynı sayfadan kampanyayı oluştur. Her kampanya yaklaşık 7.700 yazma kullanır; ücretsiz günlük sınır 20.000'dir.
+
+Gizli kelime tarayıcıya gönderilmez. Tahmin önce sunucuya yazılır, renkleri ancak ondan sonra okunabilir; altı hakkı, süreyi ve kazanma anını `firestore.rules` denetler. Birden fazla hesap açan birini tamamen engellemez, hediyeyi vermeden önce kazananları kontrol et.
+
+Sıralama puanları oyuncunun tarayıcısından gelir ve yalnızca üst sınırları denetlenir; hediye sıralamaya bağlanmamalı.
 
 ## Kelime kaynakları
 

@@ -49,3 +49,25 @@ test('günlük oyunda biten, sonra ilerlemiş olan kazanır; gelecekteki gün yo
   assert.equal(pick(going(1, 99), going(2)).day, 5);
   assert.equal(pick(null, null), null);
 });
+
+test('sıralama puanı güne, haftaya ve toplama göre hesaplanır', () => {
+  assert.deepEqual([1, 6, 0].map(S.points), [6, 1, 0]);
+  assert.equal(S.weekOf(-1), S.weekOf(5)); // 21 ve 27 Aralık 2026: pazartesi ve pazar
+  assert.notEqual(S.weekOf(5), S.weekOf(6));
+  const day = (d, tries) => ({ id: `d${d}`, mode: 'daily', won: tries > 0, tries: tries || 6, day: d });
+  const c = { ...merge(null, guest({ uid: 'u', pending: [day(3, 1), day(4, 0), day(5, 4)] })), name: 'Ece' };
+  assert.deepEqual(c.history, { 3: 1, 4: 0, 5: 4 });
+  assert.deepEqual(S.standing(c, 5), { name: 'Ece', all: 9, d: { d5: 3 }, w: { w0: 9 } });
+  assert.deepEqual(S.standing(c, 6), { name: 'Ece', all: 9, d: {}, w: {} });
+});
+
+test('geçmişi olmayan eski hesap kaydı bugünün oyunundan tamamlanır', () => {
+  const { history, ...old } = merge(null, guest({ uid: 'u', pending: [{ id: 'd5', mode: 'daily', won: true, tries: 2, day: 5 }], daily: wonDaily(5) }));
+  assert.deepEqual(merge(old, guest({ uid: 'u' })).history, { 5: 2 });
+});
+
+// Kutu durumları (correct, present, absent) genel sınıf adlarıdır; tek başına yazılan bir kural kutuları da bozar.
+test('stil dosyasında kutu durumlarını etkileyen genel kural yok', () => {
+  const css = require('node:fs').readFileSync(`${__dirname}/../style.css`, 'utf8');
+  assert.doesNotMatch(css, /(^|[\s,}])\.(correct|present|absent)\s*[{,]/m);
+});

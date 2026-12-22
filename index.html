@@ -39,9 +39,16 @@
     <section id="abc" aria-label="Alfabe Turu" hidden>
       <div id="abc-center">
         <div id="abc-top"><span id="abc-score"></span><b id="abc-time" role="timer"></b><button id="abc-end" type="button">Bitir</button></div>
+        <div id="abc-bar" aria-hidden="true"></div>
+        <div id="abc-letter">
+          <button id="abc-prev" type="button" aria-label="Önceki harfe bak"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <b id="abc-big"></b>
+          <button id="abc-next" type="button" aria-label="Sonraki harfe bak"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
         <h2 id="abc-title"></h2>
         <p id="abc-clue" aria-live="polite"></p>
         <div id="abc-slots" role="img"></div>
+        <div id="abc-all" role="group" aria-label="Harfler"></div>
       </div>
     </section>
   </div>
@@ -84,7 +91,7 @@
   <p>Harfleri yazıp <b>Tahmin et</b> düğmesine bas. Sil tuşunu basılı tutarsan satır temizlenir.</p>
   <p>Aynı harf cevapta birden çok kez geçebilir. I ile İ ayrı harflerdir; şapkalı harfler şapkasız yazılır (kâğıt → kağıt).</p>
   <p>Günlük moddaki kelime gece yarısı değişir ve o gün herkeste aynıdır. Beklemek istemezsen Sınırsız modda dilediğin kadar oyna.</p>
-  <p><b>Alfabe Turu:</b> A’dan Z’ye 28 harf, beş dakika. İpucunu okuyup o harfle başlayan kelimeyi yaz, bilmiyorsan pas geç. Harflerin altındaki noktayı unutsan da kabul edilir. Günün turu herkeste aynıdır.</p>
+  <p><b>Alfabe Turu:</b> A’dan Z’ye 28 harf, beş dakika. İpucunu okuyup o harfle başlayan kelimeyi yaz, bilmiyorsan pas geç. Geçtiğin harflere oklarla ya da kaydırarak dönebilirsin. Harflerin altındaki noktayı unutsan da kabul edilir. Günün turu herkeste aynıdır.</p>
   <p>Her oyun XP kazandırır. Seviyeni ve başarımlarını sağ üstteki seviye rozetinden görebilirsin.</p>
 </dialog>
 

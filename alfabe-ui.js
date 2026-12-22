@@ -1,4 +1,4 @@
-// Alfabe Turu ekranı: harf pisti, ipucu, süre. Kurallar alfabe.js'te.
+// Alfabe Turu ekranı: tek harf, ipucu, süre; geçilen harflere dönülebilir. Kurallar alfabe.js'te.
 (function () {
   const Game = globalThis.KelimeceGame;
   const A = globalThis.KelimeceAlfabe;
@@ -14,13 +14,17 @@
   let r = null;       // ekrandaki tur
   let typed = '';
   let holding = false; // yanlış cevabın doğrusu gösteriliyor
-  let shown = -1;      // bitince dokunulan harf
+  let shown = -1;      // geri dönülüp bakılan harf; -1: sıradaki (tur bittiyse liste)
   let last = 0;
   let sureTimer = 0;
   const active = () => Game.mode() === 'abc';
+  const current = () => (shown >= 0 ? shown : phase === 'play' ? r.at : -1);
+  const closed = (i) => r.marks[i] === 'right' || r.marks[i] === 'wrong';
   const store = () => (save.abc ??= { daily: null, free: null, recent: [] });
 
-  /* ---------- Harf pisti ---------- */
+  // Tur boyunca ince ilerleme çizgisi, bitince dokunulabilen harf listesi.
+  const bars = A.LETTERS.map(() => document.createElement('i'));
+  $('abc-bar').append(...bars);
   const cells = A.LETTERS.map((c, i) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -28,29 +32,7 @@
     b.addEventListener('click', () => { shown = i; draw(); });
     return b;
   });
-  $('abc').prepend(...cells);
-
-  // 28 harf dikdörtgenin kenarına dizilir; alana en büyük sığan ölçü seçilir.
-  function fit() {
-    const box = $('stage').getBoundingClientRect();
-    if (!active() || !box.width) return;
-    const size = (cols) => Math.min((Math.min(box.width, 620) - 12) / cols, box.height / (16 - cols), 58);
-    const cols = [8, 9, 10, 11].reduce((a, b) => (size(b) > size(a) ? b : a));
-    const rows = 16 - cols;
-    const cell = Math.floor(size(cols));
-    $('abc').style.cssText = `--cell:${cell}px;--cols:${cols};--rows:${rows}`;
-    cells.forEach((b, i) => {
-      const [x, y] = i < cols ? [i, 0]
-        : i < cols + rows - 1 ? [cols - 1, i - cols + 1]
-          : i < 2 * cols + rows - 2 ? [2 * cols + rows - 3 - i, rows - 1]
-            : [0, TOTAL - i];
-      b.style.gridArea = `${y + 1} / ${x + 1}`;
-    });
-    $('abc-center').style.gridArea = `2 / 2 / ${rows} / ${cols}`;
-    $('abc').classList.toggle('tight', cell * (rows - 2) < 150);
-    $('abc').classList.toggle('roomy', cell >= 46);
-  }
-  new ResizeObserver(fit).observe($('stage'));
+  $('abc-all').append(...cells);
 
   /* ---------- Çizim ---------- */
   function slots(word, cls) {
@@ -70,37 +52,58 @@
     $('abc-time').classList.toggle('low', phase === 'play' && r.left <= 30e3);
   }
 
-  function paintAnswer() {
-    const word = r?.words[r.at];
-    $('answer').classList.toggle('ready', !!word && typed.length >= word.length - 1 && typed.length > 0);
+  function paintActions() {
+    if (phase !== 'play') return;
+    const at = current();
+    const back = shown >= 0 && !holding;
+    const word = r.words[at];
+    $('pass').textContent = !back ? 'Pas' : closed(at) ? 'Sıradaki harfe dön' : 'Geri dön';
+    $('pass').classList.toggle('back', back);
+    $('answer').hidden = back && closed(at);
+    $('answer').classList.toggle('ready', typed.length >= word.length - 1 && typed.length > 0);
   }
 
   function draw() {
     if (!active()) return;
     const playing = phase === 'play';
-    const at = playing ? r.at : phase === 'done' ? shown : -1;
-    cells.forEach((b, i) => {
-      const m = phase === 'menu' ? '' : r.marks[i];
-      b.className = [m || 'open', i === at ? 'now' : ''].join(' ');
-      b.disabled = phase !== 'done';
-      b.setAttribute('aria-label', `${b.textContent}, ${MARK_NAME[m]}`);
-    });
-    $('abc-top').hidden = !playing;
+    const at = current();
+    const word = at >= 0 ? r.words[at] : null;
+    const list = phase === 'done' && !word;
+    $('abc').dataset.phase = phase;
+    bars.forEach((b, i) => { b.className = `${(r && phase !== 'menu' && r.marks[i]) || ''} ${playing && i === at ? 'now' : ''}`; });
+    $('abc-bar').hidden = !word;
+    $('abc-top').hidden = !word;
+    $('abc-time').hidden = !playing;
     $('abc-score').textContent = r ? `${A.score(r)}/${TOTAL}` : '';
     $('abc-score').setAttribute('aria-label', r ? `${A.score(r)} harf bildin` : '');
-    if (!sureTimer) $('abc-end').textContent = 'Bitir';
-    const word = at >= 0 ? r.words[at] : null;
-    $('abc-title').textContent = word ? `${K.upper(word[0])} harfi` : { menu: 'A’dan Z’ye', paused: 'Duraklatıldı', done: `${r ? A.score(r) : 0}/${TOTAL}` }[phase];
-    $('abc-title').classList.toggle('big', !word);
+    if (!sureTimer) $('abc-end').textContent = playing ? 'Bitir' : 'Tüm harfler';
+
+    $('abc-letter').hidden = !word;
+    if (word) {
+      const m = r.marks[at];
+      $('abc-big').textContent = K.upper(word[0]);
+      $('abc-big').className = m;
+      $('abc-big').setAttribute('aria-label', `${K.upper(word[0])} harfi, ${MARK_NAME[m]}`);
+      for (const [id, dir] of [['abc-prev', -1], ['abc-next', 1]]) $(id).classList.toggle('none', holding || A.neighbor(r, at, dir) < 0);
+    }
+    $('abc-title').hidden = !!word;
+    $('abc-title').textContent = { menu: 'A’dan Z’ye', paused: 'Duraklatıldı', done: `${r ? A.score(r) : 0}/${TOTAL}` }[phase] || '';
     const best = save.stats.abc?.best;
     $('abc-clue').textContent = word ? A.CLUES.get(word)
-      : phase === 'done' ? 'Harflere dokun, cevaplarını gör'
+      : list ? 'Harflere dokun, cevaplarını gör'
         : phase === 'paused' ? `Kalan süre ${A.clock(r.left)}`
           : best ? `En iyi turun ${best}/${TOTAL}` : '28 harf, 5 dakika';
     $('abc-slots').hidden = !word;
-    if (word) slots(word, playing && !holding ? '' : r.marks[at] === 'right' ? 'right' : 'wrong');
+    if (word) slots(word, playing && !closed(at) ? '' : r.marks[at] === 'right' ? 'right' : 'wrong');
+    $('abc-all').hidden = !list;
+    if (list) {
+      cells.forEach((b, i) => {
+        b.className = r.marks[i];
+        b.setAttribute('aria-label', `${b.textContent}, ${MARK_NAME[r.marks[i]]}`);
+      });
+    }
     drawTime();
-    paintAnswer();
+    paintActions();
 
     $('keyboard').classList.toggle('off', !playing);
     $('keyboard').inert = !playing;
@@ -149,7 +152,6 @@
     holding = false;
     r = s.daily && !s.daily.done ? s.daily : s.free || s.daily;
     phase = !r ? 'menu' : r.done ? 'done' : 'paused';
-    fit();
     draw();
   }
 
@@ -164,6 +166,7 @@
 
   function play() {
     phase = 'play';
+    shown = -1;
     typed = '';
     holding = false;
     last = performance.now();
@@ -174,6 +177,7 @@
   function pause() {
     if (phase !== 'play') return;
     phase = 'paused';
+    shown = -1;
     typed = '';
     holding = false;
     Game.persist();
@@ -203,38 +207,59 @@
     if (award) dispatchEvent(new CustomEvent('kelimece:award', { detail: award }));
   }
 
+  // Geçilen harflere bakma. Süre işler; pas geçilen harf oradan da cevaplanabilir.
+  function look(dir) {
+    if (holding || (phase !== 'play' && phase !== 'done') || current() < 0) return;
+    const i = A.neighbor(r, current(), dir);
+    if (i < 0) return;
+    shown = phase === 'play' && i === r.at ? -1 : i;
+    typed = '';
+    draw();
+    slide(dir);
+  }
+  const slide = (dir) => Game.animate($('abc-letter'), dir > 0 ? 'from-right' : 'from-left');
+
   function settle(value) {
-    const at = r.at;
-    A.mark(r, value);
+    const at = current();
+    A.mark(r, value, at);
     typed = '';
     Game.persist();
     if (value !== 'wrong') {
+      shown = -1;
       if (r.done) return finish();
       draw();
-      if (value === 'right') cells[at].classList.add('pop');
+      slide(1);
       return;
     }
     // Doğrusunu göster, sonra sıradaki harfe geç.
-    const after = r.at;
     const round = r;
-    r.at = at;
+    shown = at;
     holding = true;
     draw();
     Game.say(`Doğrusu ${r.words[at]}`);
-    r.at = after;
     setTimeout(() => {
       if (!holding || r !== round || phase !== 'play') return;
       holding = false;
+      shown = -1;
       last = performance.now();
-      if (r.done) finish();
-      else draw();
+      if (r.done) return finish();
+      draw();
+      slide(1);
     }, REVEAL);
   }
 
   function press(key) {
     if (phase !== 'play' || holding) return;
-    const word = r.words[r.at];
-    if (key === 'pass') return settle('pass');
+    const at = current();
+    const word = r.words[at];
+    if (key === 'pass') {
+      if (shown < 0) return settle('pass');
+      shown = -1; // geri dön
+      typed = '';
+      draw();
+      return slide(1);
+    }
+    if (closed(at)) return key === 'enter' ? press('pass') : undefined;
     if (key === 'enter') {
       if (typed.length < word.length - 1 || !typed) {
         Game.animate($('abc-slots'), 'shake');
@@ -247,7 +272,7 @@
     else if (typed.length < word.length) typed += key;
     else return;
     slots(word, '');
-    paintAnswer();
+    paintActions();
   }
   Game.abcPress = press;
 
@@ -284,10 +309,27 @@
 
   $('pass').addEventListener('click', () => press('pass'));
   $('answer').addEventListener('click', () => press('enter'));
+  $('abc-prev').addEventListener('click', (e) => { e.currentTarget.blur(); look(-1); });
+  $('abc-next').addEventListener('click', (e) => { e.currentTarget.blur(); look(1); });
+  let from = null;
+  $('stage').addEventListener('touchstart', (e) => { from = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
+  $('stage').addEventListener('touchend', (e) => {
+    if (!from || !active()) return;
+    const x = e.changedTouches[0].clientX - from.clientX;
+    const y = e.changedTouches[0].clientY - from.clientY;
+    if (Math.abs(x) > 45 && Math.abs(x) > 2 * Math.abs(y)) look(x > 0 ? -1 : 1);
+    from = null;
+  });
+  addEventListener('keydown', (e) => {
+    if (!active() || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'ArrowLeft') look(-1);
+    else if (e.key === 'ArrowRight') look(1);
+  });
   // Yanlışlıkla bitirmeye karşı iki dokunuş.
   $('abc-end').addEventListener('click', (e) => {
     e.currentTarget.blur();
     if (holding) return;
+    if (phase === 'done') { shown = -1; return draw(); }
     if (sureTimer) {
       clearTimeout(sureTimer);
       sureTimer = 0;

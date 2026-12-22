@@ -186,41 +186,42 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-item
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 
 /* Alfabe Turu */
-#abc { display: grid; grid-template: repeat(var(--rows), var(--cell)) / repeat(var(--cols), var(--cell)); }
-#abc > button { margin: 2px; border-radius: 34%; background: var(--empty); color: var(--ink); font-size: calc(var(--cell) * .46); font-weight: 700; line-height: 1; opacity: 1; cursor: default; }
-#abc > button:enabled { cursor: pointer; }
-#abc > .pass { background: var(--present); color: var(--on-present); }
-#abc > .right { background: var(--correct); color: var(--on-correct); }
-#abc > .wrong { background: var(--wrong); color: #fff; text-decoration: line-through 2px; }
-#abc > .now { box-shadow: 0 0 0 3px var(--ground), 0 0 0 6px light-dark(var(--blue), #8d9bff); z-index: 1; }
-#abc > .open.now, #abc > .pass.now { background: var(--blue); color: #fff; }
-#abc-center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px; text-align: center; }
-#abc-top[hidden] ~ #abc-slots { margin-bottom: 0; }
-.roomy #abc-clue { font-size: 21px; }
-.roomy #abc-title { font-size: 18px; }
-#abc-top { display: flex; align-items: center; width: 100%; margin-bottom: auto; }
+#abc { width: 100%; max-width: 480px; height: 100%; padding: 0 12px; }
+#abc-center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(4px, 2.6cqh, 14px); height: 100%; text-align: center; }
+#abc-top { display: flex; align-items: center; width: 100%; padding: 0 4px; }
 #abc-top > * { flex: 1; }
 #abc-score { text-align: left; color: var(--soft); font-weight: 600; font-variant-numeric: tabular-nums; }
-#abc-time { font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#abc-time { font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 #abc-time.low { color: light-dark(#b3261e, #ffb4a9); }
-#abc-end { min-height: 36px; margin: -6px 0; background: none; color: var(--soft); font-weight: 600; font-size: 15px; text-align: right; white-space: nowrap; }
-#abc-title { margin: 0; font-size: 16px; line-height: 1.2; font-weight: 600; color: var(--soft); }
-#abc #abc-title.big { font-size: 34px; font-weight: 700; color: var(--ink); }
-#abc-clue { margin: 0; font-size: 18px; line-height: 1.25; font-weight: 600; text-wrap: balance; }
-#abc-slots { display: flex; justify-content: center; gap: 3px; width: 100%; margin-bottom: auto; }
-#abc-slots span { flex: 0 1 28px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: var(--empty); color: var(--soft); font-size: clamp(14px, calc(var(--cell) * .5), 20px); font-weight: 700; line-height: 1; }
+#abc-end { min-height: 40px; margin: -5px 0; background: none; color: var(--soft); font-weight: 600; font-size: 16px; text-align: right; white-space: nowrap; }
+#abc-bar { display: flex; gap: 2px; width: 100%; }
+#abc-bar i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+#abc-bar .now { background: var(--blue); }
+#abc-letter { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: auto; }
+#abc-letter button { width: 52px; height: 52px; padding: 13px; border-radius: 50%; background: var(--empty); }
+#abc-letter button.none { visibility: hidden; }
+#abc-letter svg { display: block; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#abc-big { --s: clamp(52px, 30cqh, 116px); display: grid; place-items: center; width: var(--s); height: var(--s); border-radius: 28%; background: var(--blue); color: #fff; font-size: calc(var(--s) * .64); line-height: 1; }
+#abc .pass { background: var(--present); color: var(--on-present); }
+#abc .right { background: var(--correct); color: var(--on-correct); }
+#abc .wrong { background: var(--wrong); color: #fff; }
+#abc-title { margin: 0; font-size: 38px; line-height: 1.1; font-weight: 700; }
+#abc-clue { margin: 0; padding: 0 6px; font-size: clamp(17px, 7.4cqh, 23px); line-height: 1.22; font-weight: 600; text-wrap: balance; }
+#abc-slots { display: flex; justify-content: center; gap: 4px; width: 100%; margin-bottom: auto; }
+#abc-slots span { flex: 0 1 34px; height: clamp(28px, 12cqh, 40px); display: grid; place-items: center; border-radius: 9px; background: var(--empty); color: var(--soft); font-size: clamp(16px, 7cqh, 22px); font-weight: 700; line-height: 1; }
 #abc-slots .in { background: var(--ink); color: var(--ground); }
 #abc-slots .next { box-shadow: inset 0 0 0 2px var(--soft); }
-#abc-slots .right { background: var(--correct); color: var(--on-correct); }
-#abc-slots .wrong { background: var(--wrong); color: #fff; }
-.tight #abc-center { gap: 3px; padding: 2px 6px; }
-.tight #abc-time { font-size: 20px; }
-.tight #abc-title:not(.big) { position: absolute; clip-path: inset(50%); }
-.tight #abc-clue { font-size: 16px; line-height: 1.15; }
-.tight #abc-slots span { height: 26px; }
+#abc-all { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; width: 100%; }
+#abc-all button { height: clamp(28px, 13cqh, 46px); border-radius: 12px; background: var(--empty); font-size: 19px; font-weight: 700; }
+#abc[data-phase=done] #abc-title { font-size: clamp(24px, 12cqh, 38px); }
+.from-right { animation: from-right .22s ease-out; }
+.from-left { animation: from-left .22s ease-out; }
+@keyframes from-right { from { translate: 36px 0; opacity: 0; } }
+@keyframes from-left { from { translate: -36px 0; opacity: 0; } }
 #abc-actions { display: none; gap: 8px; width: calc(100% - 14px); margin: 7px auto 0; }
 #abc-actions button { flex: 2; height: calc(var(--key-h) + 2px); border-radius: 16px; background: light-dark(#d5d9f3, #272b3c); color: var(--soft); font-size: 19px; font-weight: 600; }
 #abc-actions #pass { flex: 1; background: var(--present); color: var(--on-present); }
+#abc-actions #pass.back { background: var(--key); color: var(--ink); }
 #abc-actions .ready { background: var(--blue); color: #fff; }
 .abc #abc-actions { display: flex; }
 .abc #submit { display: none; }

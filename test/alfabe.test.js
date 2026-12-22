@@ -52,6 +52,17 @@ test('pas geçilen harf tur dönünce gelir, yanlış harf kapanır', () => {
   assert.deepEqual([r.done, A.score(r)], [true, 27]);
 });
 
+test('geçilen harflere dönülür, ileridekilere bakılamaz', () => {
+  const r = A.round('free', A.freeWords());
+  assert.deepEqual([A.neighbor(r, 0, -1), A.neighbor(r, 0, 1)], [-1, -1]);
+  for (const v of ['pass', 'wrong', 'right']) A.mark(r, v);
+  assert.deepEqual([A.neighbor(r, 3, -1), A.neighbor(r, 1, -1), A.neighbor(r, 2, 1), A.neighbor(r, 3, 1)], [2, 0, 3, -1]);
+  A.mark(r, 'right', 0);
+  assert.deepEqual([r.at, A.score(r), r.done], [3, 2, false], 'geri dönülen harf sırayı bozmaz');
+  while (!r.done) A.mark(r, 'right');
+  assert.deepEqual([A.neighbor(r, 27, 1), A.neighbor(r, 26, 1)], [-1, 27]);
+});
+
 test('süre ve paylaşım metni cevap içermez', () => {
   assert.deepEqual([300e3, 59001, 1, -5].map(A.clock), ['5:00', '1:00', '0:01', '0:00']);
   const r = A.round('daily', A.dailyWords(3), 3);

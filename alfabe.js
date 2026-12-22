@@ -60,9 +60,16 @@
     return -1;
   }
 
-  // İşareti koyar ve sıradaki harfe geçer: 'right' | 'wrong' | 'pass'.
-  function mark(r, value) {
-    r.marks[r.at] = value;
+  // Geri dönüp bakılabilen komşu harf: geçilmiş olanlar ve sıradaki. dir: -1 | 1; yoksa -1 döner.
+  function neighbor(r, from, dir) {
+    for (let i = from + dir; i >= 0 && i < r.marks.length; i += dir) if (r.done || r.marks[i] || i === r.at) return i;
+    return -1;
+  }
+
+  // İşareti koyar: 'right' | 'wrong' | 'pass'. Sıradaki harfse ilerler, geri dönülen harfse sıra bozulmaz.
+  function mark(r, value, at = r.at) {
+    r.marks[at] = value;
+    if (at !== r.at) return;
     const i = next(r.marks, r.at);
     if (i < 0) r.done = true;
     else r.at = i;
@@ -81,7 +88,7 @@
     return `Kelimece Alfabe ${r.kind === 'daily' ? `#${r.day + 1}` : 'Antrenman'} ${score(r)}/${LETTERS.length}\n\n${rows.join('\n')}`;
   }
 
-  const api = { LETTERS, TIME, CLUES, POOL, dailyWords, freeWords, round, valid, isRight, next, mark, score, clock, shareText };
+  const api = { LETTERS, TIME, CLUES, POOL, dailyWords, freeWords, round, valid, isRight, next, neighbor, mark, score, clock, shareText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.KelimeceAlfabe = api;
 })(globalThis);

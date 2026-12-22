@@ -267,6 +267,61 @@ dialog .second { background: transparent; box-shadow: inset 0 0 0 1.5px var(--li
 #account-message.bad, .bad { color: light-dark(#b3261e, #ffb4a9); }
 .danger { background: #b3261e; color: #fff; }
 
+/* Seviye ve başarımlar */
+.level { flex: none; display: grid; place-items: center; width: 58px; height: 62px; background: #ffc533; color: #2b1d00; clip-path: polygon(50% 0, 100% 22%, 100% 72%, 50% 100%, 0 72%, 0 22%); font-size: 25px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.level.small { width: 29px; height: 31px; font-size: 14px; }
+.icon .level.small { margin: 0 -3px; }
+.meter { display: block; flex: 1; height: 10px; border-radius: 5px; overflow: hidden; background: light-dark(#d3d7ee, #363b52); }
+.meter i { display: block; height: 100%; border-radius: 5px; background: #ffc533; transition: width .8s .2s; }
+#result-xp { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 400px; min-height: 40px; padding: 0 4px; background: none; color: inherit; }
+#gain { font-weight: 700; white-space: nowrap; }
+#gain:empty { display: none; }
+
+#rank { display: flex; align-items: center; gap: 14px; margin: 14px 0; }
+#rank > div { flex: 1; }
+#rank b { display: block; font-size: 19px; line-height: 1.2; }
+#rank .meter { margin: 7px 0 4px; }
+#stats small { display: block; color: var(--soft); font-size: 15px; line-height: 1.3; }
+#stats #views { margin: 14px 0; }
+#stats #stat-modes { margin: 0 0 6px; background: none; }
+#stat-modes [aria-pressed=true] { background: var(--empty); color: var(--ink); }
+#streak { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--empty); }
+#streak span { flex: 1; }
+#streak b { display: block; line-height: 1.25; }
+#streak svg { flex: none; width: 30px; height: 30px; fill: var(--coral); }
+#streak span ~ svg { width: 24px; height: 24px; fill: light-dark(var(--blue), #7f8fff); }
+#badges { margin: 0; padding: 0; list-style: none; }
+#badges li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+#badges li.nearest { padding: 12px 14px; margin-bottom: 10px; border: 0; border-radius: 16px; background: var(--empty); }
+#badges .nearest .tag { flex: none; margin-right: 50%; }
+#badges li > div:not(.side) { flex: 1; }
+#badges b { display: block; line-height: 1.25; }
+#badges .progress { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+#badges .done { color: light-dark(#0d6e3f, #4fd394); font-weight: 600; }
+.side { flex: none; text-align: right; }
+#stats .side .reward { color: var(--ink); font-weight: 600; }
+.badge { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; }
+.badge svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.badge.t0 { background: light-dark(#dfe2f0, #2b3044); color: light-dark(#6d7391, #8b92b0); }
+.badge.t1 { background: #eaa06a; color: #331700; }
+.badge.t2 { background: #cfd5e4; color: #1c2236; }
+.badge.t3 { background: #ffc533; color: #2b1d00; }
+.badge.full { background: var(--blue); color: #fff; }
+#stats details { margin-top: 10px; border-top: 1px solid var(--line); }
+#stats summary { padding: 14px 0; font-weight: 600; cursor: pointer; }
+#xp-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#xp-table th, #xp-table td { padding: 5px 0; text-align: right; white-space: nowrap; font-weight: 400; }
+#xp-table th + th, #xp-table td { padding-left: 14px; }
+#xp-table th:first-child { text-align: left; }
+#xp-table tr:first-child th { font-weight: 600; }
+
+#award { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; translate: -50% 0; z-index: 6; display: flex; align-items: center; gap: 14px; width: min(400px, calc(100vw - 20px)); padding: 12px 16px; border-radius: 20px; background: var(--ink); color: var(--ground); text-align: left; box-shadow: 0 8px 30px #080a1440; animation: drop .35s cubic-bezier(.2, 1.3, .5, 1); }
+#award b, #award small { display: block; line-height: 1.25; }
+#award b { font-size: 19px; }
+#award small { font-size: 15px; opacity: .85; }
+#award .level, #award .badge { width: 52px; height: 54px; }
+@keyframes drop { from { transform: translateY(-120%); } }
+
 /* Kampanya şeridi */
 #strip {
   position: relative;

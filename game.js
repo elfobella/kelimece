@@ -64,12 +64,25 @@
 
   const emptyStats = () => ({ played: 0, wins: 0, streak: 0, best: 0, last: null, dist: [0, 0, 0, 0, 0, 0] });
 
-  // day verilirse (günlük mod) araya boş gün girdiğinde seri sıfırlanır.
+  // Seri kalkanı: her 7 günlük seride bir tane kazanılır, en çok 2 birikir. Kaçırılan her gün için
+  // kendiliğinden bir tane harcanır; yetmezse seri sıfırlanır.
+  const SHIELD_EVERY = 7;
+  const SHIELD_MAX = 2;
+  const missed = (s, day) => (s.last === null ? Infinity : day - s.last - 1);
+  const survives = (s, day) => missed(s, day) >= 0 && missed(s, day) <= (s.shield || 0);
+
+  // day verilirse (günlük mod) araya boş gün girdiğinde seri kalkanla korunur ya da sıfırlanır.
   function addResult(stats, won, tries, day = null) {
     const s = { ...stats, dist: [...stats.dist] };
     s.played++;
     if (won) {
-      const continues = day === null || s.last === day - 1;
+      const continues = day === null || survives(s, day);
+      if (day !== null) {
+        const left = continues && s.streak ? (s.shield || 0) - missed(s, day) : s.shield || 0;
+        const won7 = (continues ? s.streak + 1 : 1) % SHIELD_EVERY === 0;
+        const shield = Math.min(SHIELD_MAX, left + (won7 ? 1 : 0));
+        if (shield || s.shield) s.shield = shield;
+      }
       s.streak = continues ? s.streak + 1 : 1;
       s.best = Math.max(s.best, s.streak);
       s.wins++;
@@ -81,7 +94,7 @@
     return s;
   }
 
-  const currentStreak = (s, day = null) => (day !== null && s.last !== null && s.last < day - 1 ? 0 : s.streak);
+  const currentStreak = (s, day = null) => (day !== null && s.last !== null && s.last < day && !survives(s, day) ? 0 : s.streak);
 
   function shareText({ title, guesses, answer, hard, contrast }) {
     const won = guesses[guesses.length - 1] === answer;

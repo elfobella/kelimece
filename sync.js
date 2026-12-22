@@ -1,6 +1,7 @@
 // Cihazdaki kayıt ile hesaptaki kaydı birleştiren kurallar (ağdan bağımsız).
 (function (root) {
   const K = typeof module !== 'undefined' ? require('./game.js') : root.Kelimece;
+  const P = typeof module !== 'undefined' ? require('./progress.js') : root.KelimeceProgress;
   const SEEN_LIMIT = 200;
 
   const blank = () => ({ stats: { daily: K.emptyStats(), free: K.emptyStats() }, daily: null, seen: [], history: {} });
@@ -27,13 +28,21 @@
     };
   }
 
+  const addUp = (a = {}, b = {}) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, (a[k] || 0) + (b[k] || 0)]));
+
   function applyResult(stats, r) {
     const mode = r.mode;
     const old = stats[mode];
     let next = K.addResult(old, r.won, r.tries, r.day);
     // Geç gelen eski bir gün sayılara eklenir ama güncel seriyi bozmaz.
-    if (mode === 'daily' && old.last !== null && r.day < old.last) next = { ...next, streak: old.streak, last: old.last, best: old.best };
-    return { ...stats, [mode]: next };
+    const late = mode === 'daily' && old.last !== null && r.day < old.last;
+    if (late) next = { ...next, streak: old.streak, last: old.last, best: old.best, ...(next.shield === undefined ? {} : { shield: old.shield || 0 }) };
+    const all = { ...stats, [mode]: next };
+    // Oyun sayılarından çıkarılamayanlar: zor mod ve seri puanı, başarım sayaçları.
+    const tags = r.won ? r.tags || [] : [];
+    const xp = (tags.includes('hard') ? P.XP.hard[mode] : 0) + (r.won && mode === 'daily' && !late ? P.XP.streak(next.streak) : 0);
+    if (tags.length || xp) all.extra = addUp(stats.extra, { xp, ...Object.fromEntries(tags.map((t) => [t, 1])) });
+    return all;
   }
 
   function removeResult(s, won, tries) {
@@ -50,6 +59,7 @@
       streak: later.streak,
       last: later.last,
       best: Math.max(a.best, b.best),
+      ...(a.shield || b.shield ? { shield: Math.max(a.shield || 0, b.shield || 0) } : {}),
       dist: a.dist.map((n, i) => n + b.dist[i]),
     };
   }
@@ -87,7 +97,8 @@
         if (seen.has(id) && daily.played) daily = removeResult(daily, d.guesses[d.guesses.length - 1] === answerOf(d.day), d.guesses.length);
         seen.add(id);
       }
-      next.stats = { daily: combine(next.stats.daily, daily), free: combine(next.stats.free, local.stats.free) };
+      const extra = next.stats.extra || local.stats.extra ? { extra: addUp(next.stats.extra, local.stats.extra) } : {};
+      next.stats = { daily: combine(next.stats.daily, daily), free: combine(next.stats.free, local.stats.free), ...extra };
       seen.add(local.guestId);
     }
     for (const r of local.uid ? local.pending : []) {

@@ -2,7 +2,8 @@
   const K = Kelimece;
   const WORDS = KELIMECE_WORDS;
   const VALID = new Set([...WORDS.answers, ...WORDS.guesses]);
-  const ROWS = ['ertyuıopğü', 'asdfghjklşi', 'zcvbnmöç'];
+  const ROWS = ['qwertyuıopğü', 'asdfghjklşi', 'zxcvbnmöç'];
+  const FOREIGN = new Set('qwx'); // Q klavyede yerleri var ama hiçbir kelimede geçmezler
   const LETTERS = new Set(ROWS.join(''));
   const PRAISE = ['İnanılmaz!', 'Muhteşem!', 'Harika!', 'Çok iyi!', 'Güzel!', 'Ucu ucuna!'];
   const MARK_NAME = { correct: 'doğru yerde', present: 'yanlış yerde', absent: 'kelimede yok' };
@@ -115,8 +116,9 @@
       const c = k.dataset.key;
       if (c.length > 1) continue;
       k.classList.remove('correct', 'present', 'absent');
-      if (best[c]) k.classList.add(best[c]);
-      k.setAttribute('aria-label', K.upper(c) + (best[c] ? `, ${MARK_NAME[best[c]]}` : ''));
+      const mark = FOREIGN.has(c) ? 'absent' : best[c];
+      if (mark) k.classList.add(mark);
+      k.setAttribute('aria-label', K.upper(c) + (mark ? `, ${MARK_NAME[mark]}` : ''));
     }
   }
 
@@ -176,6 +178,7 @@
   function press(key) {
     if (over() || game.sending) return;
     if (key === 'enter') return busy ? undefined : submit();
+    if (FOREIGN.has(key)) return toast(`Kelimelerde ${K.upper(key)} harfi yok`);
     if (key === 'clear') typed = '';
     else if (key === 'back') typed = typed.slice(0, -1);
     else if (typed.length < K.LENGTH) typed += key;

@@ -129,6 +129,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-item
 .key.present span { background: var(--present); color: var(--on-present); }
 .key.absent span { background: var(--key-off); color: var(--key-off-ink); }
 .key.down span { filter: brightness(.86); }
+@media (max-width: 350px) { .key span { font-size: 19px; } }
 @media (hover: none) {
   .key.down[data-label]::after {
     content: attr(data-label);
@@ -148,6 +149,9 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-item
     font-weight: 700;
     pointer-events: none;
   }
+  /* Kenardaki tuşların büyütülmüş harfi ekrandan taşmasın */
+  .key.down:first-child::after { left: 2px; translate: 0 0; }
+  .key.down:last-child::after { left: auto; right: 2px; translate: 0 0; }
 }
 #submit {
   display: block;

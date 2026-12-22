@@ -1,0 +1,8 @@
+{
+  "name": "kelimece",
+  "private": true,
+  "description": "Türkçe kelime tahmin oyunu",
+  "scripts": {
+    "test": "node --test"
+  }
+}

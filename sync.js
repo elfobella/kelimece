@@ -22,6 +22,7 @@
     const day = points(history[today]);
     return {
       name: cloud.name,
+      lv: P.summary(cloud.stats).level, // arması için
       all: cloud.stats.daily.dist.reduce((sum, n, i) => sum + n * points(i + 1), 0),
       d: day ? { [`d${today}`]: day } : {},
       w: week ? { [`w${weekOf(today)}`]: week } : {},

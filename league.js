@@ -5,6 +5,7 @@ import { sample } from './sample.js';
 const Game = globalThis.KelimeceGame;
 const Sync = globalThis.KelimeceSync;
 const K = globalThis.Kelimece;
+const Crest = globalThis.KelimeceCrest;
 const demo = globalThis.KELIMECE_DEMO === true || /[?&]ornek\b/.test(location.search);
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls = '', text = '') => {
@@ -33,13 +34,13 @@ const live = {
     const players = fb.collection(db, 'players');
     const uid = this.user()?.uid;
     const top = await fb.getDocs(fb.query(players, fb.where(field, '>', 0), fb.orderBy(field, 'desc'), fb.limit(TOP)));
-    const rows = top.docs.map((d) => ({ name: d.data().name, points: value(d), me: d.id === uid }));
+    const rows = top.docs.map((d) => ({ name: d.data().name, lv: d.data().lv, points: value(d), me: d.id === uid }));
     let mine = null;
     if (uid && this.name() && !rows.some((r) => r.me)) {
       const own = await fb.getDoc(fb.doc(db, 'players', uid));
       const points = own.exists() ? value(own) : 0;
       const above = points && (await fb.getCount(fb.query(players, fb.where(field, '>', points)))).data().count;
-      mine = { name: this.name(), points, rank: points ? above + 1 : null, me: true };
+      mine = { name: this.name(), lv: own.data()?.lv, points, rank: points ? above + 1 : null, me: true };
     }
     return { rows, mine };
   },
@@ -114,9 +115,15 @@ if (source) {
   const TITLES = { day: 'bugün', week: 'bu hafta', all: 'henüz' };
 
   const rankOf = (rows, r) => rows.findIndex((x) => x.points === r.points) + 1; // eşit puan, eşit sıra
+  // Seviyesi bilinmeyen eski satırlar ilk armayla görünür.
+  function crestEl(r) {
+    const e = el('span', 'face');
+    e.innerHTML = Crest.crest(Number.isInteger(r.lv) && r.lv > 0 ? r.lv : 1);
+    return e;
+  }
   function rowEl(rank, r) {
     const li = el('li', r.me ? 'me' : '');
-    li.append(el('span', 'rank', rank ?? '–'), el('span', 'who', r.me ? `${r.name} (sen)` : r.name), el('b', '', `${r.points} puan`));
+    li.append(el('span', 'rank', rank ?? '–'), crestEl(r), el('span', 'who', r.me ? `${r.name} (sen)` : r.name), el('b', '', `${r.points} puan`));
     return li;
   }
 
@@ -136,7 +143,7 @@ if (source) {
         const place = rankOf(rows, r);
         const d = el('div', `step s${i + 1} r${place}${r.me ? ' me' : ''}`);
         const block = el('span', 'block', place);
-        d.append(el('span', 'who', r.me ? 'Sen' : r.name), el('b', '', `${r.points} puan`), block);
+        d.append(crestEl(r), el('span', 'who', r.me ? 'Sen' : r.name), el('b', '', `${r.points} puan`), block);
         d.setAttribute('role', 'listitem');
         d.setAttribute('aria-label', `${place}. ${r.name}, ${r.points} puan`);
         return d;

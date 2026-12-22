@@ -68,19 +68,23 @@
   <p>Harfleri yazıp <b>Tahmin et</b> düğmesine bas. Sil tuşunu basılı tutarsan satır temizlenir.</p>
   <p>Aynı harf cevapta birden çok kez geçebilir. I ile İ ayrı harflerdir; şapkalı harfler şapkasız yazılır (kâğıt → kağıt).</p>
   <p>Günlük moddaki kelime gece yarısı değişir ve o gün herkeste aynıdır. Beklemek istemezsen Sınırsız modda dilediğin kadar oyna.</p>
-  <p>Her oyun XP kazandırır. Seviyeni ve başarımlarını sağ üstteki sarı rozetten görebilirsin.</p>
+  <p>Her oyun XP kazandırır. Seviyeni ve başarımlarını sağ üstteki seviye rozetinden görebilirsin.</p>
 </dialog>
 
 <dialog id="stats" aria-labelledby="stats-title">
   <form method="dialog"><button class="icon close" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
-  <h2 id="stats-title">Profilin</h2>
   <div id="rank">
-    <span class="level" aria-hidden="true"></span>
-    <div><b id="rank-title"></b><span class="meter"><i></i></span><small id="rank-left"></small></div>
+    <div id="rank-crest"></div>
+    <h2 id="stats-title"></h2>
+    <p id="rank-level"></p>
+    <div id="rank-dots" aria-hidden="true"></div>
+    <span class="meter"><i></i></span>
+    <p id="rank-left"></p>
   </div>
   <div id="streak"></div>
   <div id="views" class="modes" role="group" aria-label="Bölüm">
     <button type="button" data-view="badges">Başarımlar</button>
+    <button type="button" data-view="looks">Armalar</button>
     <button type="button" data-view="numbers">İstatistik</button>
   </div>
   <div id="view-badges">
@@ -91,6 +95,10 @@
       <table id="xp-table"></table>
       <p>Sıralama ayrıdır: orada yalnızca günün kelimesi sayılır, böylece herkes eşit koşulda yarışır.</p>
     </details>
+  </div>
+  <div id="view-looks" hidden>
+    <p id="look-count"></p>
+    <div id="looks"></div>
   </div>
   <div id="view-numbers" hidden>
     <div id="stat-modes" class="modes" role="group" aria-label="Mod">
@@ -202,6 +210,7 @@
 <script src="words/tr.js"></script>
 <script src="game.js"></script>
 <script src="progress.js"></script>
+<script src="crest.js"></script>
 <script src="sync.js"></script>
 <script src="app.js"></script>
 <script src="profile.js"></script>

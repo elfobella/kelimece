@@ -26,6 +26,7 @@ Testler: `npm test`
 | `app.js`, `style.css`, `index.html` | Arayüz |
 | `account.js`, `sync.js` | Giriş ekranı ve hesapla eşitleme kuralları |
 | `progress.js` | XP, seviye ve başarım kuralları (istatistiklerden hesaplanır, ayrıca saklanmaz) |
+| `crest.js` | Unvana göre gelişen profil armaları |
 | `profile.js` | Profil penceresi ve başarım bildirimleri |
 | `league.js`, `sample.js` | Sıralama ve kampanya arayüzü, örnek veriler |
 | `yonetim.html`, `admin.js` | Kampanya oluşturma ve kazananları görme |

@@ -30,8 +30,11 @@ service cloud.firestore {
       allow read: if true;
       allow delete: if admin() || (signedIn() && request.auth.uid == uid);
       allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'all', 'd', 'w'])
+        && request.resource.data.keys().hasOnly(['name', 'lv', 'all', 'd', 'w'])
         && validName(request.resource.data.name)
+        && request.resource.data.get('lv', 1) is int
+        && request.resource.data.get('lv', 1) >= 1
+        && request.resource.data.get('lv', 1) <= 999
         && request.resource.data.all is int
         && request.resource.data.all >= 0
         && request.resource.data.all <= 6 * (day() + 2)

@@ -28,7 +28,7 @@ export async function showAnalysis(from) {
   $('refresh').addEventListener('click', () => { cache.delete(today); cache.delete(today - 1); draw(); });
   let width = 0;
   new ResizeObserver(([e]) => {
-    if (Math.abs(e.contentRect.width - width) < 2) return;
+    if (!e.contentRect.width || Math.abs(e.contentRect.width - width) < 2) return; // sekme gizliyken çizilmez
     width = e.contentRect.width;
     if (shown) charts(shown);
   }).observe($('analysis'));
@@ -55,7 +55,7 @@ async function draw() {
     if (mine !== turn) return;
     shown = { rows, players, now: O.report(rows, today), old: first - range >= 0 ? O.report(before, today) : null };
     $('analysis-note').textContent = '';
-    charts(shown);
+    if ($('analysis').clientWidth) charts(shown);
   } catch (e) {
     if (mine !== turn) return;
     console.error(e);

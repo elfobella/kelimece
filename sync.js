@@ -8,7 +8,7 @@
   const finished = (d, answer) => !!d && (d.guesses.length === K.TRIES || d.guesses[d.guesses.length - 1] === answer);
 
   // Günlük sonuçların kimliği gündür: aynı gün iki cihazda oynansa da bir kez sayılır.
-  const resultId = (mode, day) => (mode === 'daily' ? `d${day}` : `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`);
+  const resultId = (mode, day) => (mode === 'daily' ? `d${day}` : mode === 'abc' && day !== null ? `a${day}` : `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`);
 
   // Sıralama puanı: ilk denemede bilen 6, altıncıda bilen 1, bilemeyen 0 alır.
   const points = (tries) => (tries ? K.TRIES + 1 - tries : 0);
@@ -31,7 +31,39 @@
 
   const addUp = (a = {}, b = {}) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, (a[k] || 0) + (b[k] || 0)]));
 
+  // Alfabe Turu sayaçları. last/score: son günün turu, öteki cihazda yeniden sayılmasın diye.
+  const emptyAbc = () => ({ played: 0, daily: 0, free: 0, best: 0, full: 0, last: null, score: 0 });
+  function applyAbc(stats, r) {
+    const old = { ...emptyAbc(), ...stats.abc };
+    const daily = r.day !== null;
+    return { ...stats, abc: {
+      ...old,
+      played: old.played + 1,
+      [daily ? 'daily' : 'free']: old[daily ? 'daily' : 'free'] + r.known,
+      best: Math.max(old.best, r.known),
+      full: old.full + (r.full ? 1 : 0),
+      ...(daily && r.day >= (old.last ?? r.day) ? { last: r.day, score: r.known } : {}),
+    } };
+  }
+
+  // Aynı günün turu iki yanda da varsa hesaptaki sayılır.
+  function combineAbc(a, b) {
+    if (!a || !b) return a || b;
+    const twice = a.last !== null && a.last === b.last;
+    const later = (b.last ?? -1) > (a.last ?? -1) ? b : a;
+    return {
+      played: a.played + b.played - (twice ? 1 : 0),
+      daily: a.daily + b.daily - (twice ? b.score : 0),
+      free: a.free + b.free,
+      best: Math.max(a.best, b.best),
+      full: a.full + b.full,
+      last: later.last,
+      score: later.score,
+    };
+  }
+
   function applyResult(stats, r) {
+    if (r.mode === 'abc') return applyAbc(stats, r);
     const mode = r.mode;
     const old = stats[mode];
     let next = K.addResult(old, r.won, r.tries, r.day);
@@ -100,6 +132,9 @@
       }
       const extra = next.stats.extra || local.stats.extra ? { extra: addUp(next.stats.extra, local.stats.extra) } : {};
       next.stats = { daily: combine(next.stats.daily, daily), free: combine(next.stats.free, local.stats.free), ...extra };
+      const abc = combineAbc(cloud?.stats.abc, local.stats.abc);
+      if (abc) next.stats.abc = abc;
+      if (local.stats.abc?.last != null) seen.add(resultId('abc', local.stats.abc.last));
       seen.add(local.guestId);
     }
     for (const r of local.uid ? local.pending : []) {
@@ -115,7 +150,7 @@
     return next;
   }
 
-  const api = { blank, resultId, applyResult, pickDaily, merge, points, weekOf, standing };
+  const api = { blank, emptyAbc, resultId, applyResult, pickDaily, merge, points, weekOf, standing };
   if (typeof module !== 'undefined') module.exports = api;
   else root.KelimeceSync = api;
 })(globalThis);

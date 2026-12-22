@@ -8,6 +8,7 @@
   const PRAISE = ['İnanılmaz!', 'Muhteşem!', 'Harika!', 'Çok iyi!', 'Güzel!', 'Ucu ucuna!'];
   const MARK_NAME = { correct: 'doğru yerde', present: 'yanlış yerde', absent: 'kelimede yok' };
   const KEY = 'kelimece:tr';
+  const LINK = 'https://elfobella.github.io/kelimece/?k=p';
   const Progress = KelimeceProgress;
   const $ = (id) => document.getElementById(id);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -42,6 +43,9 @@
   const marksOf = (i) => game.marks?.[i] ?? K.score(game.guesses[i], game.answer);
   const won = () => !!game.guesses.length && marksOf(game.guesses.length - 1).every((m) => m === 'correct');
   const over = () => won() || game.guesses.length === K.TRIES;
+
+  // Oynanış olayları; anonim sayımı olcum-gonder.js yapar.
+  const olay = (type, more) => dispatchEvent(new CustomEvent('kelimece:olay', { detail: { type, ...more } }));
 
   function newFree() {
     const pool = WORDS.answers.filter((w) => !save.recent.includes(w));
@@ -225,6 +229,8 @@
       award = record(result);
       game.gain = award.xp; // sayfa yenilenince de görünsün
     }
+    if (game.guesses.length === 1) olay('start', { game: mode });
+    if (over()) olay('end', { game: mode, won: won(), tries: game.guesses.length, hard: game.hard });
     persist(); // animasyondan önce: sayfa kapansa da tahmin kaybolmaz
     dispatchEvent(new Event('kelimece:progress'));
 
@@ -252,6 +258,8 @@
       game.marks.push(marks);
       typed = '';
       game.sending = false;
+      if (game.guesses.length === 1) olay('start', { game: 'gift' });
+      if (over()) olay('end', { game: 'gift', won: won() });
       await reveal(row, guess, marks);
     } catch (e) {
       busy = game.sending = false;
@@ -332,13 +340,28 @@
         <i>${i + 1}</i><span><b style="width:${(100 * n) / top}%">${n}</b></span></div>`).join('')}`;
   }
 
-  const share = () => copy(K.shareText({
+  const share = () => send(K.shareText({
       title: mode === 'daily' ? `#${game.day + 1}` : mode === 'gift' ? 'Hediyeli kelime' : 'Sınırsız',
       guesses: game.guesses,
       answer: mode === 'gift' ? game.guesses.at(-1) : game.answer,
       hard: game.hard,
       contrast: save.settings.contrast,
     }));
+
+  // Telefonda paylaşma menüsünü açar, bilgisayarda kopyalar. ?k=p paylaşımdan gelenleri saydırır.
+  async function send(result) {
+    const text = `${result}\n\n${LINK}`;
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try {
+        await navigator.share({ text });
+        return olay('share');
+      } catch (e) {
+        if (e.name === 'AbortError') return; // vazgeçti
+      }
+    }
+    olay('share');
+    await copy(text);
+  }
 
   async function copy(text) {
     try {
@@ -491,7 +514,7 @@
   /* ---------- Diğer dosyaların kullandıkları ---------- */
   const answerOf = (day) => K.dailyAnswer(day, WORDS.answers);
   globalThis.KelimeceGame = {
-    KEY, save, today, answerOf, toast, petals, start, layout, persist, statsHtml, record, copy, animate, tick,
+    KEY, save, today, answerOf, toast, petals, start, layout, persist, statsHtml, record, send, olay, animate, tick,
     say: (text) => { if (!$('toast').classList.contains('on')) $('toast').textContent = text; }, // yalnızca ekran okuyucuya
     abcPress: () => {}, // alfabe-ui.js doldurur
     mode: () => mode,
@@ -523,6 +546,8 @@
 
   applyContrast();
   layout();
+  const asked = new URLSearchParams(location.search).get('oyun'); // ana ekran kısayolları
+  if (['daily', 'free', 'abc'].includes(asked)) save.mode = asked;
   if (save.mode !== 'abc') start(save.mode === 'free' ? 'free' : 'daily'); // alfabeyi kendi dosyası başlatır
   setInterval(tick, 1000);
   if (!save.seenHelp) {

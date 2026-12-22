@@ -11,6 +11,7 @@ Türkçe kelime tahmin oyunu: beş harfli gizli kelimeyi altı denemede bul.
 - Sıralama: bugün, bu hafta ve genel; günün kelimesinden 1 ile 6 arası puan.
 - Puan ve başarımlar: her oyun XP kazandırır; seviye ve unvanlar, basamaklı 17 başarım, seri ve seri kalkanı.
 - Süreli kampanya: gizli kelimeyi ilk bilen üç kişiye hediye. Örnek verilerle önizleme: adresin sonuna `?ornek` ekle.
+- Anonim ölçüm: ziyaret, mod, bitirme, dönüş ve kaynak sayıları; yalnızca günlük toplamlar tutulur, Ayarlar'dan kapatılabilir. Önizleme: `yonetim.html?ornek`.
 - İsteğe bağlı üyelik: Google ya da e-posta ile giriş; istatistikler ve günün oyunu cihazlar arasında eşitlenir.
 
 ## Çalıştırma
@@ -31,7 +32,10 @@ Testler: `npm test`
 | `crest.js` | Unvana göre gelişen profil armaları |
 | `profile.js` | Profil sayfası (seviye, arma, başarımlar, istatistik, hesap) ve bildirimler |
 | `league.js`, `sample.js` | Sıralama ve kampanya arayüzü, örnek veriler |
-| `yonetim.html`, `admin.js` | Kampanya oluşturma ve kazananları görme |
+| `yonetim.html`, `admin.js`, `analiz.js` | Yönetim: analiz paneli, kampanya oluşturma, kazananlar |
+| `olcum.js`, `olcum-gonder.js` | Anonim sayaçların kuralları ve gönderimi. Yeni sayaç `firestore.rules`'a da eklenir |
+| `nasil-oynanir.html`, `gizlilik.html`, `sayfa.css` | Arama motorlarının da okuduğu sayfalar |
+| `manifest.webmanifest`, `sitemap.xml`, `img/` | Ana ekrana ekleme, site haritası, simge ve paylaşım görseli |
 | `cloud.js` | Firebase bağlantısı |
 | `firebase-config.js`, `firestore.rules` | Firebase ayarı ve veri erişim kuralları |
 | `words/tr.js` | `answers` (cevap havuzu) ve `guesses` (kabul edilen diğer kelimeler) |

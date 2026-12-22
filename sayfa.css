@@ -1,0 +1,16 @@
+/* Okuma sayfaları: nasil-oynanir.html, gizlilik.html */
+html, body { height: auto; }
+body { display: block; overflow: auto; padding: 24px 20px 64px; }
+article { max-width: 640px; margin: 0 auto; }
+article h1 { display: block; margin: 28px 0 12px; font-size: clamp(32px, 9vw, 44px); }
+article h2 { margin: 40px 0 8px; font-size: 25px; line-height: 1.15; }
+article h3 { margin: 24px 0 4px; font-size: 18px; }
+article p, article ul { margin: 8px 0; }
+article ul { padding-left: 22px; }
+article li { margin: 6px 0; }
+article .home { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; font-size: 20px; text-decoration: none; }
+article .home svg { width: 26px; height: 26px; }
+article .play { display: grid; place-items: center; height: 56px; margin: 28px 0; border-radius: 18px; font-weight: 600; font-size: 18px; text-decoration: none; }
+article .lead { font-size: 19px; }
+article .word { display: flex; gap: 6px; margin: 16px 0 8px; }
+article .word .tile { width: 52px; height: 52px; font-size: 27px; border-radius: 14px; }

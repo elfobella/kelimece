@@ -2,7 +2,39 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>Kelimece</title>
+<title>Kelimece: Türkçe kelime tahmin oyunu, günün kelimesi</title>
+<meta name="description" content="Beş harfli gizli kelimeyi altı denemede bul. Her gün yeni kelime, sınırsız mod ve A’dan Z’ye Alfabe Turu. Ücretsiz, Türkçe, üyeliksiz oynanan Wordle benzeri kelime oyunu.">
+<link rel="canonical" href="https://elfobella.github.io/kelimece/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kelimece">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:url" content="https://elfobella.github.io/kelimece/">
+<meta property="og:title" content="Kelimece: bugünün kelimesini bulabilir misin?">
+<meta property="og:description" content="Beş harf, altı deneme. Her gün herkese aynı kelime.">
+<meta property="og:image" content="https://elfobella.github.io/kelimece/img/paylasim.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kelimece: beş harf, altı deneme, her gün yeni kelime">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/ikon-180.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": ["VideoGame", "WebApplication"],
+  "name": "Kelimece",
+  "url": "https://elfobella.github.io/kelimece/",
+  "image": "https://elfobella.github.io/kelimece/img/paylasim.png",
+  "description": "Beş harfli gizli kelimeyi altı denemede bulduğun Türkçe kelime tahmin oyunu.",
+  "inLanguage": "tr",
+  "genre": "Kelime oyunu",
+  "applicationCategory": "GameApplication",
+  "operatingSystem": "Web",
+  "playMode": "SinglePlayer",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "TRY" }
+}
+</script>
 <meta name="claude:search" content="Türkçe kelime tahmin oyunu, Wordle benzeri. Beş harfli gizli kelime altı denemede bulunur; renkler harflerin yerini gösterir. Günün kelimesi, sınırsız mod ve A’dan Z’ye Alfabe Turu, zor mod, istatistik, seviye, başarım, sıralama ve hediyeli kampanya var. Sade beyaz ya da koyu zemin, canlı renkli yuvarlak kutular, altta büyük tuşlu Türkçe klavye. Turkish Wordle clone, daily word puzzle.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -166,7 +198,9 @@
   <h2 id="settings-title">Ayarlar</h2>
   <label class="row"><span><b>Zor mod</b><small>Açılan ipuçlarını sonraki tahminlerde kullanmak zorundasın.</small></span><input type="checkbox" role="switch" id="set-hard"></label>
   <label class="row"><span><b>Yüksek karşıtlık</b><small>Renk körlüğü için turuncu ve mavi kullanır.</small></span><input type="checkbox" role="switch" id="set-contrast"></label>
+  <label class="row" hidden><span><b>Anonim sayım</b><small>Kaç kişinin hangi modu oynadığı sayılır. Adın, e-postan ya da kimliğin eklenmez.</small></span><input type="checkbox" role="switch" id="set-count" checked></label>
   <button id="open-help" class="second wide-button">Nasıl oynanır?</button>
+  <p class="links"><a href="nasil-oynanir.html">İpuçları ve sorular</a> <a href="gizlilik.html">Gizlilik</a></p>
 </dialog>
 
 <dialog id="league" aria-labelledby="league-title">
@@ -257,8 +291,10 @@
 <script src="app.js"></script>
 <script src="alfabe-ui.js"></script>
 <script src="profile.js"></script>
+<script src="olcum.js"></script>
 <script src="firebase-config.js"></script>
 <script type="module" src="account.js"></script>
 <script type="module" src="league.js"></script>
+<script type="module" src="olcum-gonder.js"></script>
 </body>
 </html>

@@ -166,7 +166,7 @@ if (source) {
 
   function openLeague() {
     drawJoin();
-    if (!$('league').open) $('league').showModal();
+    if (!$('league').open) { $('league').showModal(); Game.olay('league'); }
     drawBoard();
   }
   $('open-league').hidden = false;

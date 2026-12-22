@@ -3,11 +3,29 @@
   const K = typeof module !== 'undefined' ? require('./game.js') : root.Kelimece;
   const SEEN_LIMIT = 200;
 
-  const blank = () => ({ stats: { daily: K.emptyStats(), free: K.emptyStats() }, daily: null, seen: [] });
+  const blank = () => ({ stats: { daily: K.emptyStats(), free: K.emptyStats() }, daily: null, seen: [], history: {} });
   const finished = (d, answer) => !!d && (d.guesses.length === K.TRIES || d.guesses[d.guesses.length - 1] === answer);
 
   // Günlük sonuçların kimliği gündür: aynı gün iki cihazda oynansa da bir kez sayılır.
   const resultId = (mode, day) => (mode === 'daily' ? `d${day}` : `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`);
+
+  // Sıralama puanı: ilk denemede bilen 6, altıncıda bilen 1, bilemeyen 0 alır.
+  const points = (tries) => (tries ? K.TRIES + 1 - tries : 0);
+  const weekOf = (day) => Math.floor((day + 1) / 7); // haftalar pazartesi başlar
+  const HISTORY_DAYS = 14;
+
+  // Hesap kaydından herkese açık sıralama satırı.
+  function standing(cloud, today) {
+    const history = cloud.history || {};
+    const week = Object.keys(history).reduce((sum, d) => sum + (weekOf(+d) === weekOf(today) ? points(history[d]) : 0), 0);
+    const day = points(history[today]);
+    return {
+      name: cloud.name,
+      all: cloud.stats.daily.dist.reduce((sum, n, i) => sum + n * points(i + 1), 0),
+      d: day ? { [`d${today}`]: day } : {},
+      w: week ? { [`w${weekOf(today)}`]: week } : {},
+    };
+  }
 
   function applyResult(stats, r) {
     const mode = r.mode;
@@ -54,6 +72,13 @@
   function merge(cloud, local, today, answerOf) {
     const next = { ...blank(), ...cloud };
     const seen = new Set(next.seen);
+    const history = { ...next.history };
+    const remember = (d) => {
+      const answer = d && answerOf(d.day);
+      if (d && finished(d, answer) && !(d.day in history)) history[d.day] = d.guesses[d.guesses.length - 1] === answer ? d.guesses.length : 0;
+    };
+    remember(next.daily);
+    if (!local.uid) remember(local.daily);
     if (!local.uid && !seen.has(local.guestId)) {
       let daily = local.stats.daily;
       const d = local.daily;
@@ -69,14 +94,16 @@
       if (seen.has(r.id)) continue;
       next.stats = applyResult(next.stats, r);
       seen.add(r.id);
+      if (r.mode === 'daily' && !(r.day in history)) history[r.day] = r.won ? r.tries : 0;
     }
     const d = pickDaily(next.daily, local.daily, today, answerOf);
     next.daily = d && { day: d.day, guesses: [...d.guesses], hard: !!d.hard };
+    next.history = Object.fromEntries(Object.entries(history).filter(([d]) => +d > today - HISTORY_DAYS && +d <= today + 1));
     next.seen = [...seen].slice(-SEEN_LIMIT);
     return next;
   }
 
-  const api = { blank, resultId, applyResult, pickDaily, merge };
+  const api = { blank, resultId, applyResult, pickDaily, merge, points, weekOf, standing };
   if (typeof module !== 'undefined') module.exports = api;
   else root.KelimeceSync = api;
 })(globalThis);

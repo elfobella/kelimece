@@ -1,14 +1,112 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Herkes yalnızca kendi kaydını görür ve değiştirir.
+    function doc(path) { return get(path).data; }
+    function signedIn() { return request.auth != null; }
+    // Yönetici: admins koleksiyonunda kendi kimliğiyle belgesi olan kişi (yalnızca konsoldan eklenir).
+    function admin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function validName(n) { return n is string && n.size() >= 2 && n.size() <= 20; }
+
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Kişisel kayıt: herkes yalnızca kendisininkini görür ve değiştirir.
     match /users/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['stats', 'daily', 'seen', 'updatedAt'])
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['stats', 'daily', 'seen', 'history', 'name', 'updatedAt'])
         && request.resource.data.stats is map
         && request.resource.data.seen is list
         && request.resource.data.seen.size() <= 200;
+    }
+
+    // Sıralama: herkes okur, herkes yalnızca kendi satırını yazar. Puan, o güne kadar
+    // toplanabilecek en yüksek puanı aşamaz (1. gün: 22 Aralık 2026, günde en çok 6 puan).
+    match /players/{uid} {
+      function day() { return int((request.time.toMillis() - 1797897600000) / 86400000); }
+      function points(m, most) { return m is map && m.size() <= 1 && (m.size() == 0 || (m.values()[0] is int && m.values()[0] > 0 && m.values()[0] <= most)); }
+      function dayKeys() { return ['d' + string(day() - 1), 'd' + string(day()), 'd' + string(day() + 1)]; }
+      allow read: if true;
+      allow delete: if admin() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'all', 'd', 'w'])
+        && validName(request.resource.data.name)
+        && request.resource.data.all is int
+        && request.resource.data.all >= 0
+        && request.resource.data.all <= 6 * (day() + 2)
+        && points(request.resource.data.d, 6)
+        && request.resource.data.d.keys().hasOnly(dayKeys())
+        && points(request.resource.data.w, 42);
+    }
+
+    // Kampanya kelimesi tarayıcıya hiç gönderilmez. Oyuncu tahminini attempts'a yazar;
+    // ancak ondan sonra o kelimenin renklerini marks'tan okuyabilir.
+    match /campaigns/{campaign} {
+      function base() { return /databases/$(database)/documents/campaigns/$(campaign); }
+      function info() { return doc(base()); }
+      function open() { return request.time >= info().start && request.time < info().end; }
+      function ended() { return request.time >= info().end; }
+      function answer() { return doc(/databases/$(database)/documents/campaigns/$(campaign)/private/answer).word; }
+      function attempt(email) { return doc(/databases/$(database)/documents/campaigns/$(campaign)/attempts/$(email)); }
+      function known(word) { return exists(/databases/$(database)/documents/campaigns/$(campaign)/marks/$(word)); }
+
+      allow read: if true;
+      allow write: if admin();
+
+      match /private/{id} {
+        allow read: if admin() || ended();
+        allow write: if admin();
+      }
+
+      match /marks/{word} {
+        allow get: if admin() || (signedIn() && word in attempt(request.auth.token.email).guesses);
+        allow write: if admin();
+      }
+
+      // Belge adı e-postadır: hesabını silip yeniden açan kişi yeni hak kazanamaz.
+      match /attempts/{email} {
+        function mine() { return signedIn() && request.auth.token.email == email; }
+        function next() { return request.resource.data; }
+        allow get: if mine() || admin();
+        allow list: if admin();
+        allow delete: if admin() || (mine() && ended());
+        allow create: if mine()
+          && request.auth.token.email_verified == true
+          && !email.matches('.*[+].*')
+          && open()
+          && next().keys().hasOnly(['guesses', 'uid', 'name', 'at'])
+          && next().uid == request.auth.uid
+          && validName(next().name)
+          && next().at == request.time
+          && next().guesses.size() == 1
+          && known(next().guesses[0]);
+        allow update: if mine()
+          && open()
+          && resource.data.uid == request.auth.uid
+          && next().diff(resource.data).affectedKeys().hasOnly(['guesses', 'at'])
+          && next().at == request.time
+          && resource.data.guesses.size() < 6
+          && next().guesses.size() == resource.data.guesses.size() + 1
+          && next().guesses[0:resource.data.guesses.size()] == resource.data.guesses
+          && resource.data.guesses[resource.data.guesses.size() - 1] != answer()
+          && known(next().guesses[resource.data.guesses.size()]);
+      }
+
+      // Kazananlar bilme anına göre sıralanır; an, tahminin sunucuya ulaştığı zamandır.
+      match /winners/{uid} {
+        allow read: if true;
+        allow delete: if admin() || (signedIn() && request.auth.uid == uid && ended());
+        allow create: if signedIn() && request.auth.uid == uid && correct(attempt(request.auth.token.email));
+        function correct(a) {
+          return a.uid == uid
+            && a.guesses[a.guesses.size() - 1] == answer()
+            && request.resource.data.keys().hasOnly(['name', 'tries', 'at'])
+            && request.resource.data.name == a.name
+            && request.resource.data.tries == a.guesses.size()
+            && request.resource.data.at == a.at;
+        }
+      }
     }
   }
 }

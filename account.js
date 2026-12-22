@@ -1,10 +1,10 @@
 // Giriş, kayıt ve hesapla eşitleme. Firebase ayarı yoksa hiçbir şey yapmaz.
-const config = globalThis.KELIMECE_FIREBASE;
+import { cloud, config, load as connect } from './cloud.js';
+
 if (config) {
   const Game = globalThis.KelimeceGame;
   const Sync = globalThis.KelimeceSync;
   const { save } = Game;
-  const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
   const $ = (id) => document.getElementById(id);
   const ERRORS = {
     'auth/invalid-credential': 'E-posta ya da şifre hatalı.',
@@ -80,27 +80,30 @@ if (config) {
 
   /* ---------- Firebase ---------- */
   function load() {
-    loading ??= (async () => {
-      const [app, a, f] = await Promise.all(['app', 'auth', 'firestore-lite'].map((n) => import(`${SDK}firebase-${n}.js`)));
-      const instance = app.initializeApp(config);
-      auth = a.getAuth(instance);
-      auth.languageCode = 'tr';
-      db = f.getFirestore(instance);
-      if (config.emulators) { // yalnızca yerel testler
-        a.connectAuthEmulator(auth, config.emulators.auth, { disableWarnings: true });
-        f.connectFirestoreEmulator(db, '127.0.0.1', config.emulators.firestore);
-      }
-      fb = { ...a, ...f };
-      a.onAuthStateChanged(auth, (user) => {
+    loading ??= connect().then((c) => {
+      ({ fb, auth, db } = c);
+      fb.onAuthStateChanged(auth, (user) => {
         paint();
-        if (user) sync();
+        if (user) syncQuietly();
+        dispatchEvent(new Event('kelimece:account'));
       });
-      await auth.authStateReady();
-    })().catch((e) => { loading = null; throw e; });
+    }).catch((e) => { loading = null; throw e; });
     return loading;
   }
 
   const recordOf = (user) => fb.doc(db, 'users', user.uid);
+  const playerOf = (user) => fb.doc(db, 'players', user.uid);
+
+  // Ad seçildiyse sıralama satırı güncellenir; değişmediyse yazılmaz.
+  let written = '';
+  async function publish(user, record) {
+    if (!record.name) return;
+    const row = Sync.standing(record, Game.today());
+    const key = user.uid + JSON.stringify(row);
+    if (key === written) return;
+    await fb.setDoc(playerOf(user), row);
+    written = key;
+  }
 
   let syncing = null;
   let again = false;
@@ -116,7 +119,7 @@ if (config) {
         if (!user) return;
         if (save.uid && save.uid !== user.uid) Game.reset(); // başka hesabın kaydı karışmasın
         const local = structuredClone({ uid: save.uid, guestId: save.guestId, pending: save.pending, daily: save.daily, stats: save.stats });
-        const cloud = await fb.runTransaction(db, async (t) => {
+        const record = await fb.runTransaction(db, async (t) => {
           const now = await t.get(recordOf(user));
           const next = Sync.merge(now.exists() ? now.data() : null, local, Game.today(), Game.answerOf);
           delete next.updatedAt;
@@ -124,7 +127,9 @@ if (config) {
           return next;
         });
         if (auth.currentUser?.uid !== user.uid) return;
-        await Game.adopt(user.uid, cloud, local);
+        await Game.adopt(user.uid, record, local);
+        await publish(user, record);
+        dispatchEvent(new Event('kelimece:synced'));
       } while (again);
     })().finally(() => { syncing = null; });
     return syncing;
@@ -223,6 +228,8 @@ if (config) {
       else await fb.reauthenticateWithPopup(user, new fb.GoogleAuthProvider());
       deleting = true;
       await syncing?.catch(() => {});
+      await fb.deleteDoc(playerOf(user));
+      await globalThis.KelimeceLeague?.forget(user);
       await fb.deleteDoc(recordOf(user));
       await fb.deleteUser(user);
     });
@@ -232,6 +239,16 @@ if (config) {
     $('account').close();
     Game.toast('Hesabın ve kayıtların silindi', 2600);
   });
+
+  // Sıralamada görünecek ad; boş ad sıralamadan çıkarır.
+  async function setName(name) {
+    const user = auth.currentUser;
+    await sync();
+    await fb.updateDoc(recordOf(user), { name });
+    if (!name) { await fb.deleteDoc(playerOf(user)); written = ''; }
+    await sync();
+  }
+  globalThis.KelimeceAccount = { open, setName, user: () => auth?.currentUser ?? null };
 
   addEventListener('kelimece:progress', syncQuietly);
   addEventListener('online', () => load().then(syncQuietly, () => {}));

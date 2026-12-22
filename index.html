@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kelimece</title>
-<meta name="claude:search" content="Türkçe kelime tahmin oyunu, Wordle benzeri. Beş harfli gizli kelime altı denemede bulunur; renkler harflerin yerini gösterir. Günün kelimesi ve sınırsız mod, zor mod, istatistik ve sonuç kopyalama var. Sade beyaz ya da koyu zemin, canlı renkli yuvarlak kutular, altta büyük tuşlu Türkçe klavye. Turkish Wordle clone, daily word puzzle.">
+<meta name="claude:search" content="Türkçe kelime tahmin oyunu, Wordle benzeri. Beş harfli gizli kelime altı denemede bulunur; renkler harflerin yerini gösterir. Günün kelimesi ve sınırsız mod, zor mod, istatistik, sıralama ve hediyeli kampanya var. Sade beyaz ya da koyu zemin, canlı renkli yuvarlak kutular, altta büyük tuşlu Türkçe klavye. Turkish Wordle clone, daily word puzzle.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)">
@@ -12,6 +12,13 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<aside id="strip" aria-label="Hediyeli kampanya" hidden>
+  <div id="confetti" aria-hidden="true"></div>
+  <svg class="present" viewBox="0 0 40 40" aria-hidden="true"><path fill="#ffc533" d="M5 18h30v17a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path fill="#e39d00" d="M5 18h30v4H5z"/><rect x="3" y="11" width="34" height="8" rx="2" fill="#ffd766"/><path fill="#ff5a47" d="M17 11h6v26h-6zM20 11C14 11 9 9 10 5.5S18 4 20 11zM20 11c6 0 11-2 10-5.5S22 4 20 11z"/></svg>
+  <p><b id="strip-title"></b><span id="strip-text"></span></p>
+  <span id="strip-sample" class="tag" hidden>Örnek</span>
+  <button id="strip-go"></button>
+</aside>
 <header>
   <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path class="petal" d="M16 3c5 5 6.5 10 5 18H11C9.5 13 11 8 16 3Z"/><path class="side" d="M5 7c6 1 10 6 11 15C9 22 4 17 5 7ZM27 7c-6 1-10 6-11 15 7 0 12-5 11-15Z"/><path class="stem" d="M16 21v9"/></svg><span>Kelimece</span></h1>
   <div class="modes" role="group" aria-label="Oyun modu">
@@ -20,7 +27,7 @@
   </div>
   <nav aria-label="Menü">
     <button id="open-account" class="icon" aria-label="Giriş yap" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 19.5c1.2-3.5 4-5 7.2-5s6 1.5 7.2 5"/></svg><span id="account-initial" aria-hidden="true"></span></button>
-    <button id="open-help" class="icon" aria-label="Nasıl oynanır"><svg viewBox="0 0 24 24"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3M12 18.2v.1"/></svg></button>
+    <button id="open-league" class="icon" aria-label="Sıralama" hidden><svg viewBox="0 0 24 24"><path d="M7.5 4h9v6a4.5 4.5 0 0 1-9 0zM7.5 5.5H4c0 3 1.3 4.7 3.8 5M16.5 5.5H20c0 3-1.3 4.7-3.8 5M12 14.5V18M8.5 20h7"/></svg></button>
     <button id="open-stats" class="icon" aria-label="İstatistikler"><svg viewBox="0 0 24 24"><path d="M6 19v-6M12 19V5M18 19v-9"/></svg></button>
     <button id="open-settings" class="icon" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.6"/><circle cx="9" cy="16" r="2.6"/></svg></button>
   </nav>
@@ -73,6 +80,54 @@
   <h2 id="settings-title">Ayarlar</h2>
   <label class="row"><span><b>Zor mod</b><small>Açılan ipuçlarını sonraki tahminlerde kullanmak zorundasın.</small></span><input type="checkbox" role="switch" id="set-hard"></label>
   <label class="row"><span><b>Yüksek karşıtlık</b><small>Renk körlüğü için turuncu ve mavi kullanır.</small></span><input type="checkbox" role="switch" id="set-contrast"></label>
+  <button id="open-help" class="second wide-button">Nasıl oynanır?</button>
+</dialog>
+
+<dialog id="league" aria-labelledby="league-title">
+  <form method="dialog"><button class="icon close" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  <h2 id="league-title">Sıralama <span id="league-sample" class="tag" hidden>Örnek veri</span></h2>
+  <div id="periods" class="modes" role="group" aria-label="Dönem">
+    <button type="button" data-period="day">Bugün</button>
+    <button type="button" data-period="week">Bu hafta</button>
+    <button type="button" data-period="all">Genel</button>
+  </div>
+  <p id="board-note" role="status"></p>
+  <div id="podium" role="list" aria-label="İlk üç"></div>
+  <ol id="ranks"></ol>
+  <ol id="my-rank" aria-label="Senin sıran"></ol>
+  <button id="join" class="primary wide-button" hidden></button>
+  <button id="rename" class="link" hidden>Görünen adımı değiştir</button>
+  <p class="privacy">Günün kelimesini ilk denemede bilen 6, altıncıda bilen 1 puan alır. Sınırsız mod puan vermez.</p>
+</dialog>
+
+<dialog id="name" aria-labelledby="name-title">
+  <form method="dialog"><button class="icon close" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  <h2 id="name-title">Görünen adın</h2>
+  <p>Sıralamada ve kazananlar arasında herkes bu adı görür. Gerçek adını yazmak zorunda değilsin.</p>
+  <form id="name-form">
+    <label for="nick">Ad</label>
+    <input id="nick" maxlength="20" autocomplete="nickname" required>
+    <p id="nick-message" class="bad" role="status"></p>
+    <button class="primary wide-button">Kaydet</button>
+  </form>
+  <button id="leave" type="button" class="link" hidden>Sıralamadan çık</button>
+</dialog>
+
+<dialog id="gift" aria-labelledby="gift-title">
+  <form method="dialog"><button class="icon close" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  <span id="gift-sample" class="tag" hidden>Örnek kampanya, gerçek hediye yok</span>
+  <h2 id="gift-title"></h2>
+  <p id="gift-lead"></p>
+  <div id="clock" role="timer">
+    <span id="clock-label"></span>
+    <div><b id="c-d"></b>gün</div><div><b id="c-h"></b>saat</div><div><b id="c-m"></b>dakika</div><div><b id="c-s"></b>saniye</div>
+  </div>
+  <ol id="prizes"></ol>
+  <p id="gift-answer"></p>
+  <button id="gift-play" class="primary wide-button"></button>
+  <p id="gift-message" class="bad" role="status"></p>
+  <button id="verify" class="link" hidden>Doğrulama bağlantısını yeniden gönder</button>
+  <p id="gift-terms" class="privacy">Herkes için tek hesap ve altı tahmin hakkı var. Sırayı doğru tahminin sunucuya ulaştığı an belirler. Kazanırsan görünen adın herkese açık listelenir, hediye için e-postan kampanya yöneticisine görünür.</p>
 </dialog>
 
 <dialog id="account" aria-labelledby="account-title">
@@ -83,7 +138,7 @@
       <button id="tab-login" type="button">Giriş yap</button>
       <button id="tab-signup" type="button">Kayıt ol</button>
     </div>
-    <button id="google" type="button" class="second wide-button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285f4" d="M45.1 24.5c0-1.600-.1-3.100-.4-4.500H24v8.500h11.800a10.100 10.100 0 0 1-4.400 6.600v5.500h7.100c4.200-3.800 6.600-9.500 6.600-16.100z"/><path fill="#34a853" d="M24 46c5.900 0 10.900-2 14.500-5.300l-7.100-5.500c-2 1.300-4.500 2.100-7.400 2.100-5.700 0-10.500-3.900-12.300-9.100H4.300v5.700A22 22 0 0 0 24 46z"/><path fill="#fbbc05" d="M11.700 28.200a13.200 13.200 0 0 1 0-8.400v-5.700H4.300a22 22 0 0 0 0 19.800z"/><path fill="#ea4335" d="M24 10.700c3.200 0 6.100 1.100 8.400 3.300l6.300-6.300A22 22 0 0 0 4.300 14.100l7.400 5.700C13.500 14.600 18.300 10.700 24 10.700z"/></svg>Google ile devam et</button>
+    <button id="google" type="button" class="second wide-button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285f4" d="M45.1 24.5c0-1.600-.1-3.100-.4-4.500H24v8.500h11.800a10.100 10.100 0 0 1-4.400 6.600v5.500h7.100c4.200-3.8 6.600-9.500 6.600-16.100z"/><path fill="#34a853" d="M24 46c5.900 0 10.900-2 14.500-5.300l-7.100-5.500c-2 1.300-4.500 2.100-7.400 2.100-5.700 0-10.500-3.900-12.300-9.100H4.300v5.700A22 22 0 0 0 24 46z"/><path fill="#fbbc05" d="M11.700 28.200a13.200 13.200 0 0 1 0-8.400v-5.700H4.300a22 22 0 0 0 0 19.800z"/><path fill="#ea4335" d="M24 10.700c3.200 0 6.100 1.100 8.400 3.300l6.300-6.300A22 22 0 0 0 4.300 14.100l7.400 5.700C13.500 14.600 18.300 10.700 24 10.700z"/></svg>Google ile devam et</button>
     <p class="or">ya da e-postayla</p>
     <form id="auth-form">
       <label for="email">E-posta</label>
@@ -94,7 +149,7 @@
       <button id="auth-submit" class="primary wide-button">Giriş yap</button>
     </form>
     <button id="forgot" type="button" class="link">Şifremi unuttum</button>
-    <p class="privacy">Üye olmadan da oynayabilirsin. Üye olursan e-postan, Google kullanırsan adın da, oyun sonuçlarınla birlikte Google Firebase’de saklanır. Hesabını ve kayıtlarını istediğin an buradan silebilirsin.</p>
+    <p class="privacy">Üye olmadan da oynayabilirsin. Üye olursan e-postan, Google kullanırsan adın da, oyun sonuçlarınla birlikte Google Firebase’de saklanır. Ad seçip sıralamaya katılırsan adın ve puanın herkese açık olur. Hesabını ve kayıtlarını istediğin an buradan silebilirsin; süren bir kampanyaya katıldıysan o kayıt kampanya bitene kadar kalır.</p>
   </div>
   <div id="signed-in" hidden>
     <p><b id="account-name"></b><span id="account-email"></span></p>
@@ -123,5 +178,6 @@
 <script src="app.js"></script>
 <script src="firebase-config.js"></script>
 <script type="module" src="account.js"></script>
+<script type="module" src="league.js"></script>
 </body>
 </html>

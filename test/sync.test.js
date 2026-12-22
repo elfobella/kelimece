@@ -65,3 +65,9 @@ test('geçmişi olmayan eski hesap kaydı bugünün oyunundan tamamlanır', () =
   const { history, ...old } = merge(null, guest({ uid: 'u', pending: [{ id: 'd5', mode: 'daily', won: true, tries: 2, day: 5 }], daily: wonDaily(5) }));
   assert.deepEqual(merge(old, guest({ uid: 'u' })).history, { 5: 2 });
 });
+
+// Kutu durumları (correct, present, absent) genel sınıf adlarıdır; tek başına yazılan bir kural kutuları da bozar.
+test('stil dosyasında kutu durumlarını etkileyen genel kural yok', () => {
+  const css = require('node:fs').readFileSync(`${__dirname}/../style.css`, 'utf8');
+  assert.doesNotMatch(css, /(^|[\s,}])\.(correct|present|absent)\s*[{,]/m);
+});

@@ -134,7 +134,7 @@ if (source) {
       $('podium').append(...[1, 0, 2].filter((i) => rows[i]).map((i) => {
         const r = rows[i];
         const place = rankOf(rows, r);
-        const d = el('div', `step s${i + 1}${r.me ? ' me' : ''}`);
+        const d = el('div', `step s${i + 1} r${place}${r.me ? ' me' : ''}`);
         const block = el('span', 'block', place);
         d.append(el('span', 'who', r.me ? 'Sen' : r.name), el('b', '', `${r.points} puan`), block);
         d.setAttribute('role', 'listitem');
@@ -235,7 +235,7 @@ if (source) {
     $('strip-title').textContent = p === 'open' || p === 'soon' ? gift.title : 'Kazananlar belli oldu';
     $('strip-text').textContent = {
       soon: `Başlamasına ${short(gift.start - Date.now())}`,
-      open: `${left === PLACES ? 'İlk 3 bilene hediye' : `${left} hediye kaldı`} · ${short(gift.end - Date.now())}`,
+      open: `${left === PLACES ? 'İlk 3 bilene' : `Son ${left} hediye`} · ${short(gift.end - Date.now())}`,
       full: 'Üç hediye de sahibini buldu',
       ended: winners.length ? 'Kampanya sona erdi' : 'Bu kez bilen çıkmadı',
     }[p];
@@ -381,7 +381,12 @@ if (source) {
     $('strip').hidden = false;
     Game.layout();
     drawStrip();
-    if (phase() === 'open' && !document.querySelector('dialog[open]')) Game.petals();
+    // Tam ekran konfeti her kampanyada bir kez ve yalnızca boş tahtada: harfleri kapatmasın.
+    const seen = `kelimece:konfeti:${gift.id}`;
+    if (phase() === 'open' && !sessionStorage.getItem(seen) && !document.querySelector('dialog[open], .tile.correct, .tile.present, .tile.absent')) {
+      sessionStorage.setItem(seen, '1');
+      Game.petals();
+    }
     setInterval(drawStrip, 1000);
     // Kazanan durumu, sayfa görünürken ve kampanya açıkken tazelenir.
     setInterval(() => { if (!document.hidden && phase() === 'open') refreshWinners(); }, 90e3);

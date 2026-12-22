@@ -1,0 +1,90 @@
+// Puan (XP), seviye ve başarımlar. Hepsi istatistiklerden hesaplanır, ayrıca saklanmaz:
+// iki cihaz eşitlenince hiçbir şey iki kez sayılmaz ve eski oyunlar da puana dönüşür.
+(function (root) {
+  const XP = {
+    daily: [200, 180, 150, 120, 100, 80], // 1., 2., … 6. denemede bilme
+    free: [40, 36, 30, 24, 20, 16],
+    lost: { daily: 20, free: 4 },
+    hard: { daily: 20, free: 5 },
+    streak: (days) => Math.min(Math.max(days - 1, 0), 10) * 5, // en çok +50
+  };
+
+  // L. seviyenin başladığı toplam: 0, 100, 300, 600, 1000… İlkler çabuk, sonrakiler giderek uzar.
+  const levelStart = (level) => 50 * level * (level - 1);
+  const levelOf = (xp) => Math.floor((1 + Math.sqrt(1 + (4 * xp) / 50)) / 2);
+  const TITLES = [[1, 'Çırak'], [3, 'Kalfa'], [6, 'Kelime Avcısı'], [10, 'Söz Ustası'], [15, 'Dil Kurdu'], [22, 'Sözlük Bilgesi'], [35, 'Üstat'], [50, 'Efsane']];
+  const titleOf = (level) => TITLES.filter(([from]) => level >= from).at(-1)[1];
+
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  const upTo = (n) => (s) => sum(s.daily.dist.slice(0, n)) + sum(s.free.dist.slice(0, n));
+  const extra = (key) => (s) => s.extra?.[key] || 0;
+
+  // goals: [hedef, XP]. Değerler yalnızca artar; kazanılan başarım geri alınmaz.
+  const ACHIEVEMENTS = [
+    { id: 'wins', name: 'Kelime Hazinesi', text: (n) => `${n} kelime bil`, value: (s) => s.daily.wins + s.free.wins, goals: [[1, 20], [10, 50], [50, 100], [100, 200], [250, 400], [500, 800]] },
+    { id: 'daily', name: 'Günün Takipçisi', text: (n) => `Günün kelimesini ${n} kez bil`, value: (s) => s.daily.wins, goals: [[1, 30], [7, 70], [30, 200], [100, 500], [365, 1500]] },
+    { id: 'streak', name: 'Seri', text: (n) => `Günün kelimesinde ${n} günlük seri yap`, value: (s) => s.daily.best, goals: [[3, 50], [7, 100], [14, 200], [30, 400], [60, 700], [100, 1000], [365, 3000]] },
+    { id: 'sharp', name: 'Keskin Nişancı', text: (n) => `${n} kelimeyi en çok 3 denemede bil`, value: upTo(3), goals: [[1, 30], [10, 100], [50, 300], [150, 800]] },
+    { id: 'flash', name: 'Şimşek', text: (n) => `${n} kelimeyi en çok 2 denemede bil`, value: upTo(2), goals: [[1, 80], [5, 250], [20, 700]] },
+    { id: 'oracle', name: 'Kâhin', text: () => 'Bir kelimeyi ilk denemede bil', value: upTo(1), goals: [[1, 200]] },
+    { id: 'last', name: 'Son Nefes', text: (n) => `${n} kelimeyi son denemede bil`, value: (s) => s.daily.dist[5] + s.free.dist[5], goals: [[1, 30], [10, 100], [30, 250]] },
+    { id: 'hard', name: 'Zor Yol', text: (n) => `Zor modda ${n} kelime bil`, value: extra('hard'), goals: [[1, 40], [10, 150], [50, 400], [100, 800]] },
+    { id: 'clean', name: 'Net Görüş', text: (n) => `${n} kelimeyi hiç sarı kutu çıkmadan bil`, value: extra('clean'), goals: [[1, 50], [5, 150], [20, 400]] },
+    { id: 'free', name: 'Durdurulamaz', text: (n) => `Sınırsız modda üst üste ${n} kelime bil`, value: (s) => s.free.best, goals: [[5, 50], [10, 100], [25, 300], [50, 700]] },
+    { id: 'tr', name: 'Türkçenin Tadı', text: (n) => `İçinde Ç, Ğ, I, Ö, Ş ya da Ü olan ${n} kelime bil`, value: extra('tr'), goals: [[5, 50], [25, 150], [100, 400]] },
+    { id: 'set', name: 'Tam Takım', text: () => '2, 3, 4, 5 ve 6. denemelerin hepsinde kelime bil', value: (s) => [1, 2, 3, 4, 5].filter((i) => s.daily.dist[i] + s.free.dist[i]).length, goals: [[5, 150]] },
+    { id: 'early', name: 'Erkenci Kuş', text: (n) => `Günün kelimesini sabah 9’dan önce ${n} kez bil`, value: extra('early'), goals: [[1, 20], [10, 100], [30, 250]] },
+    { id: 'night', name: 'Gece Kuşu', text: (n) => `Günün kelimesini 00.00 ile 05.00 arasında ${n} kez bil`, value: extra('night'), goals: [[1, 20], [10, 100], [30, 250]] },
+  ];
+
+  const gameXp = (s, mode) => sum(s.dist.map((n, i) => n * XP[mode][i])) + (s.played - s.wins) * XP.lost[mode];
+
+  // Bir oyunun başarımlarda sayılan özellikleri; yalnızca kazanılınca işlenir.
+  function tagsOf({ mode, guesses, marks, hard, hour }) {
+    const answer = guesses[guesses.length - 1];
+    return [
+      hard && 'hard',
+      guesses.length > 1 && !marks.flat().includes('present') && 'clean',
+      /[çğıöşü]/.test(answer) && 'tr',
+      mode === 'daily' && hour < 5 && 'night',
+      mode === 'daily' && hour >= 5 && hour < 9 && 'early',
+    ].filter(Boolean);
+  }
+
+  function summary(stats) {
+    const achievements = ACHIEVEMENTS.map((a) => {
+      const value = a.value(stats);
+      const tier = a.goals.filter(([goal]) => value >= goal).length;
+      const [goal, reward] = a.goals[Math.min(tier, a.goals.length - 1)];
+      const done = tier === a.goals.length;
+      return { id: a.id, name: a.name, text: a.text(goal), value, tier, tiers: a.goals.length, goal, reward, done, xp: sum(a.goals.slice(0, tier).map(([, x]) => x)) };
+    });
+    const xp = gameXp(stats.daily, 'daily') + gameXp(stats.free, 'free') + (stats.extra?.xp || 0) + sum(achievements.map((a) => a.xp));
+    const level = levelOf(xp);
+    const from = levelStart(level);
+    const to = levelStart(level + 1);
+    return {
+      xp, level, from, to, title: titleOf(level), achievements,
+      unlocked: sum(achievements.map((a) => a.tier)),
+      total: sum(achievements.map((a) => a.tiers)),
+      // Orana göre en yakın hedef; hiç başlanmamışlar arasında listedeki ilk.
+      nearest: achievements.filter((a) => !a.done).sort((a, b) => b.value / b.goal - a.value / a.goal)[0] || null,
+    };
+  }
+
+  // İki özet arasında kazanılanlar: başarımlar ve seviye.
+  function gained(before, after) {
+    const badges = [];
+    after.achievements.forEach((a, i) => {
+      for (let t = before.achievements[i].tier; t < a.tier; t++) {
+        const [goal, xp] = ACHIEVEMENTS[i].goals[t];
+        badges.push({ id: a.id, name: a.name, text: ACHIEVEMENTS[i].text(goal), tier: t + 1, tiers: a.tiers, xp });
+      }
+    });
+    return { xp: after.xp - before.xp, badges, level: after.level > before.level ? after.level : null, title: after.title !== before.title ? after.title : null };
+  }
+
+  const api = { XP, ACHIEVEMENTS, TITLES, levelStart, levelOf, titleOf, tagsOf, summary, gained };
+  if (typeof module !== 'undefined') module.exports = api;
+  else root.KelimeceProgress = api;
+})(globalThis);

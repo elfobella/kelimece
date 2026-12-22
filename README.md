@@ -8,6 +8,7 @@ Türkçe kelime tahmin oyunu: beş harfli gizli kelimeyi altı denemede bul.
 - Zor mod, yüksek karşıtlık (renk körlüğü), açık/koyu tema, istatistik ve seri, emojili sonuç kopyalama.
 - Yarım kalan oyun tarayıcıda saklanır.
 - Sıralama: bugün, bu hafta ve genel; günün kelimesinden 1 ile 6 arası puan.
+- Puan ve başarımlar: her oyun XP kazandırır; seviye ve unvanlar, basamaklı 14 başarım, seri ve seri kalkanı.
 - Süreli kampanya: gizli kelimeyi ilk bilen üç kişiye hediye. Örnek verilerle önizleme: adresin sonuna `?ornek` ekle.
 - İsteğe bağlı üyelik: Google ya da e-posta ile giriş; istatistikler ve günün oyunu cihazlar arasında eşitlenir.
 
@@ -24,6 +25,8 @@ Testler: `npm test`
 | `game.js` | Kurallar: renklendirme, zor mod, günün kelimesi, istatistik |
 | `app.js`, `style.css`, `index.html` | Arayüz |
 | `account.js`, `sync.js` | Giriş ekranı ve hesapla eşitleme kuralları |
+| `progress.js` | XP, seviye ve başarım kuralları (istatistiklerden hesaplanır, ayrıca saklanmaz) |
+| `profile.js` | Profil penceresi ve başarım bildirimleri |
 | `league.js`, `sample.js` | Sıralama ve kampanya arayüzü, örnek veriler |
 | `yonetim.html`, `admin.js` | Kampanya oluşturma ve kazananları görme |
 | `cloud.js` | Firebase bağlantısı |

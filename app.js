@@ -8,6 +8,7 @@
   const PRAISE = ['İnanılmaz!', 'Muhteşem!', 'Harika!', 'Çok iyi!', 'Güzel!', 'Ucu ucuna!'];
   const MARK_NAME = { correct: 'doğru yerde', present: 'yanlış yerde', absent: 'kelimede yok' };
   const KEY = 'kelimece:tr';
+  const Progress = KelimeceProgress;
   const $ = (id) => document.getElementById(id);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -102,6 +103,7 @@
     paintKeys();
     paintSubmit();
     drawResult();
+    dispatchEvent(new Event('kelimece:stats'));
   }
 
   function paintKeys() {
@@ -137,6 +139,8 @@
     $('keyboard').inert = done;
     if (!done) return;
     $('share').hidden = mode === 'gift' && !won();
+    $('result-xp').hidden = mode === 'gift';
+    $('gain').textContent = game.gain ? `+${game.gain} XP` : '';
     if (mode === 'gift') {
       const { title, word, note } = game.result(won());
       $('result-text').textContent = title;
@@ -209,19 +213,25 @@
 
     const guess = typed;
     const row = $('board').children[game.guesses.length];
+    let award = null;
     game.guesses.push(guess);
     typed = '';
     paintSubmit();
     if (over()) {
       const day = mode === 'daily' ? game.day : null;
-      const result = { id: KelimeceSync.resultId(mode, day), mode, won: won(), tries: game.guesses.length, day };
+      const tags = Progress.tagsOf({ mode, guesses: game.guesses, marks: game.guesses.map((g, i) => marksOf(i)), hard: game.hard, hour: new Date().getHours() });
+      const result = { id: KelimeceSync.resultId(mode, day), mode, won: won(), tries: game.guesses.length, day, tags };
+      const before = Progress.summary(save.stats);
       save.stats = KelimeceSync.applyResult(save.stats, result);
+      award = Progress.gained(before, Progress.summary(save.stats));
+      game.gain = award.xp; // sayfa yenilenince de görünsün
       if (save.uid) save.pending.push(result);
     }
     persist(); // animasyondan önce: sayfa kapansa da tahmin kaybolmaz
     dispatchEvent(new Event('kelimece:progress'));
 
     await reveal(row, guess, K.score(guess, game.answer));
+    if (award) dispatchEvent(new CustomEvent('kelimece:award', { detail: award }));
   }
 
   // Kampanya tahmini sunucuya yazılır, renkler oradan gelir.
@@ -291,23 +301,19 @@
   }
 
   /* ---------- İstatistik ve paylaşma ---------- */
-  function openStats() {
-    const shown = mode === 'gift' ? 'daily' : mode;
-    const daily = shown === 'daily';
+  // Profil penceresindeki istatistik sekmesi (pencereyi profile.js açar).
+  function statsHtml(shown) {
     const s = save.stats[shown];
     const top = Math.max(1, ...s.dist);
-    $('stats-title').textContent = daily ? 'Günün kelimesi' : 'Sınırsız mod';
-    $('stats-body').innerHTML = `
+    return `
       <div class="figures">
         <div><b>${s.played}</b><span>Oyun</span></div>
         <div><b>${s.played ? Math.round((100 * s.wins) / s.played) : 0}</b><span>Kazanma %</span></div>
-        <div><b>${K.currentStreak(s, daily ? today() : null)}</b><span>Seri</span></div>
+        <div><b>${K.currentStreak(s, shown === 'daily' ? today() : null)}</b><span>Seri</span></div>
         <div><b>${s.best}</b><span>En iyi seri</span></div>
       </div>
       ${s.dist.map((n, i) => `<div class="bar ${mode === shown && over() && won() && game.guesses.length === i + 1 ? 'last' : ''}">
         <i>${i + 1}</i><span><b style="width:${(100 * n) / top}%">${n}</b></span></div>`).join('')}`;
-    $('stats-guest').hidden = !!save.uid || !document.documentElement.classList.contains('accounts');
-    $('stats').showModal();
   }
 
   async function share() {
@@ -418,7 +424,6 @@
   });
 
   $('open-help').addEventListener('click', () => { $('settings').close(); $('help').showModal(); });
-  $('open-stats').addEventListener('click', () => { if (!busy) openStats(); });
   $('open-settings').addEventListener('click', () => $('settings').showModal());
   for (const d of document.querySelectorAll('dialog')) {
     d.addEventListener('click', (e) => { if (e.target === d && outside(d, e)) d.close(); });
@@ -467,7 +472,8 @@
   /* ---------- Diğer dosyaların kullandıkları ---------- */
   const answerOf = (day) => K.dailyAnswer(day, WORDS.answers);
   globalThis.KelimeceGame = {
-    KEY, save, today, answerOf, toast, petals, start, layout,
+    KEY, save, today, answerOf, toast, petals, start, layout, persist, statsHtml,
+    mode: () => mode,
     isBusy: () => busy,
     // Eşitlemeden dönen kaydı alır. sent: gönderilen kopya; o sırada eklenen sonuçlar korunur.
     async adopt(uid, cloud, sent) {
@@ -482,6 +488,7 @@
       save.name = cloud.name || '';
       if (changed && mode === 'daily') start('daily');
       else persist();
+      dispatchEvent(new Event('kelimece:stats'));
     },
     // Cihazdaki kaydı yeni bir misafir için temizler; ayarlar kalır.
     reset() {

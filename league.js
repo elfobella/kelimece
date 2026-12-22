@@ -374,13 +374,36 @@ if (source) {
     return p;
   }));
 
-  async function findGift() {
-    gift = await source.campaign();
-    if (!gift) return;
-    if (Date.now() >= gift.start) winners = await source.winners(gift);
-    $('strip').hidden = false;
+  // Son görülen kampanya hatırlanır: şerit sayfayla birlikte gelir, sonradan açılıp
+  // düğmeleri parmağın altından kaydırmaz.
+  const LAST = 'kelimece:kampanya';
+  function recall() {
+    try {
+      const last = JSON.parse(localStorage.getItem(LAST));
+      if (last?.gift?.end > Date.now()) ({ gift, winners } = last);
+    } catch { /* kayıt yoksa ya da bozuksa sunucu beklenir */ }
+  }
+  function remember() {
+    if (demo) return;
+    try {
+      if (gift) localStorage.setItem(LAST, JSON.stringify({ gift, winners: winners.map((w) => ({ ...w, me: false })) }));
+      else localStorage.removeItem(LAST);
+    } catch { /* depolama kapalı */ }
+  }
+  function showStrip() {
+    $('strip').hidden = !gift;
     Game.layout();
     drawStrip();
+  }
+
+  async function findGift() {
+    const found = await source.campaign();
+    const now = found && Date.now() >= found.start ? await source.winners(found) : [];
+    gift = found;
+    winners = now;
+    remember();
+    showStrip();
+    if (!gift) return $('gift').close();
     // Tam ekran konfeti her kampanyada bir kez ve yalnızca boş tahtada: harfleri kapatmasın.
     const seen = `kelimece:konfeti:${gift.id}`;
     if (phase() === 'open' && !sessionStorage.getItem(seen) && !document.querySelector('dialog[open], .tile.correct, .tile.present, .tile.absent')) {
@@ -391,6 +414,8 @@ if (source) {
     // Kazanan durumu, sayfa görünürken ve kampanya açıkken tazelenir.
     setInterval(() => { if (!document.hidden && phase() === 'open') refreshWinners(); }, 90e3);
   }
+  if (!demo) recall();
+  if (gift) showStrip();
   findGift().catch((e) => console.warn('Kampanya yüklenemedi:', e.code || e.message));
 
   addEventListener('kelimece:account', () => {

@@ -64,7 +64,7 @@
     return true;
   }
   const demo = globalThis.KELIMECE_DEMO === true || /[?&]ornek\b/.test(location.search);
-  const selling = () => demo || Object.values(globalThis.KELIMECE_ARTI ?? {}).some((p) => p.link);
+  const selling = () => !globalThis.KELIMECE_UYGULAMA && (demo || Object.values(globalThis.KELIMECE_ARTI ?? {}).some((p) => p.link));
   const stopTrying = () => { trying = null; apply(); };
 
   apply();

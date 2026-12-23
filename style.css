@@ -834,3 +834,8 @@ html[data-tema] body::before { content: ""; position: fixed; inset: 0; z-index: 
 #badge-steps b { font-weight: 600; }
 #badge-steps small { color: var(--soft); font-size: 15px; }
 #badge-steps .reward { flex: none; }
+
+/* Telefon uygulaması (mobil/): durum çubuğu payı; mağaza kuralı gereği satış ve kod alanı yok */
+.uygulama body { padding-top: env(safe-area-inset-top); }
+.uygulama header { padding-top: 4px; }
+.uygulama:not(.artili) #home-arti, .uygulama #arti-foot, .uygulama #arti-redeem, .uygulama #arti-offer .plan, .uygulama #arti-offer > p, .uygulama #google, .uygulama #signed-out .or { display: none; }

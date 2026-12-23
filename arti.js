@@ -108,12 +108,28 @@ const cards = Tema.THEMES.map(([id, name]) => {
 });
 $('themes').append(...cards);
 
+/* ---------- Planlar ---------- */
+const PLANS = { year: 'Yıllık', month: 'Aylık' };
+const tl = (n) => `${n.toLocaleString('tr')} TL`;
+const full = shop.month.price * 12; // yılı aylık almanın tutarı
+const discount = Math.floor(100 * (1 - shop.year.price / full));
+let plan = 'year';
+$('plan-year-price').textContent = tl(shop.year.price);
+$('plan-year-text').textContent = `Aylık alsan yılı ${tl(full)}. Ayda ${tl(Math.ceil(shop.year.price / 12))}’ye gelir.`;
+$('plan-year-tag').textContent = `%${discount} indirim`;
+$('plan-month-price').textContent = tl(shop.month.price);
+for (const input of document.querySelectorAll('[name=plan]')) input.addEventListener('change', () => { plan = input.value; draw(); });
+$('have-code').addEventListener('click', () => { $('arti-form').scrollIntoView({ block: 'center' }); $('arti-code').focus(); });
+
+const dateText = (ms) => new Date(ms).toLocaleDateString('tr', { day: 'numeric', month: 'long', year: 'numeric' });
+const SOON = 14 * 864e5; // bitmeye bu kadar kala yenileme yeniden gösterilir
+
 function draw() {
   const has = !!save.plus;
   const selling = Tema.selling();
   $('arti-tag').hidden = !has;
   $('arti-card-text').textContent = has ? 'Oyunların, temaların ve rekorların.' : '6 ve 7 harf, Üç Can, geçmiş günler, temalar.';
-  $('arti-lead').textContent = has ? 'Artı üyesisin, teşekkürler. Bir oyun seç.' : 'Dört yeni oyun. Her birini bir kez ücretsiz dene.';
+  $('arti-lead').textContent = has ? `Artı üyesisin, ${dateText(save.plusUntil)} gününe kadar hepsi açık.` : save.plusEnded ? 'Artı süren doldu. Rekorların duruyor, yenileyince kaldığın yerden sürer.' : 'Dört yeni oyun. Her birini bir kez ücretsiz dene.';
   gameCards.forEach((b, i) => {
     const { kind, best } = GAMES[i];
     b.classList.toggle('locked', !mayPlay(kind));
@@ -121,11 +137,13 @@ function draw() {
   });
   for (const b of cards) b.setAttribute('aria-pressed', b.dataset.tema === Tema.current());
   $('themes-hint').hidden = has;
-  $('arti-offer').hidden = has;
-  $('arti-foot').hidden = has;
-  $('arti-buy').disabled = !selling;
-  $('arti-buy').textContent = !selling ? 'Satış yakında açılıyor' : !user() && !demo ? 'Giriş yap ve Artı’yı al' : `Artı’yı al${shop.price ? `, ${shop.price}` : ''}`;
-  $('arti-buy-note').textContent = selling ? 'Tek seferlik ödeme, abonelik yok. Ödeme ayrı bir sayfada yapılır, kart bilgin Kelimece’ye gelmez. Ödeme sonrası gelen kodu yukarıya yaz. 18 yaşından küçüksen önce ailene sor.' : '';
+  const offer = !has || save.plusUntil - Date.now() < SOON;
+  for (const id of ['arti-plans', 'arti-compare', 'arti-foot']) $(id).hidden = !offer;
+  $('arti-code-label').textContent = has ? 'Süreyi uzatmak için kod' : 'Kodun var mı?';
+  $('arti-practice').textContent = selling ? 'Günde 1' : 'Şimdilik sınırsız';
+  const ready = demo || !!shop[plan].link;
+  $('arti-buy').disabled = !ready;
+  $('arti-buy').textContent = !ready ? (selling ? 'Bu plan henüz satışta değil' : 'Satış yakında açılıyor') : !user() && !demo ? 'Giriş yap ve Artı’yı al' : `${PLANS[plan]} Artı’yı al, ${tl(shop[plan].price)}`;
 }
 
 function open() {
@@ -144,24 +162,39 @@ $('arti').addEventListener('close', () => { Tema.stopTrying(); draw(); });
 
 $('arti-buy').addEventListener('click', () => {
   if (demo) { // önizlemede üyeliğin nasıl göründüğü denenebilir
-    Tema.own(true);
+    Tema.own(true, Date.now() + shop[plan].days * 864e5);
     draw();
     $('arti').scrollTop = 0;
     return Game.toast('Önizleme: Artı açıldı', 2600);
   }
   if (!user() && !demo) return globalThis.KelimeceAccount?.open();
   Game.olay('satinal');
-  window.open(shop.link, '_blank', 'noopener');
+  window.open(shop[plan].link, '_blank', 'noopener');
+  say('Ödeme sayfası yeni sekmede açıldı. Kodun gelince buraya yaz.');
 });
 
-// Kod ile hak aynı anda yazılır: bir kod yalnızca bir hesapta açılabilir.
+// Kod ile üyelik aynı anda yazılır: bir kod yalnızca bir hesapta, bir kez açılabilir.
+// Süren üyeliğin süresi uzar. Cihazın saati yanlışsa sunucunun kabul edeceği öteki yol da denenir.
+const untilOf = (p) => p.start.toMillis() + p.days * 864e5;
 async function redeem(code) {
   const { fb, db } = cloud;
   const { uid } = user();
-  const batch = fb.writeBatch(db);
-  batch.update(fb.doc(db, 'codes', code), { by: uid, at: fb.serverTimestamp() });
-  batch.set(fb.doc(db, 'plus', uid), { code, at: fb.serverTimestamp() });
-  await batch.commit();
+  const mine = fb.doc(db, 'plus', uid);
+  const now = (await fb.getDoc(mine)).data();
+  const write = async (days, extend) => {
+    const batch = fb.writeBatch(db);
+    batch.update(fb.doc(db, 'codes', code), { by: uid, at: fb.serverTimestamp() });
+    batch.set(mine, extend ? { code, start: now.start, days: now.days + days } : { code, start: fb.serverTimestamp(), days });
+    await batch.commit();
+  };
+  // Kodun süresi oyuncuya kapalıdır; geçerli iki süreden doğru olanı sunucu kabul eder.
+  const active = !!now && untilOf(now) > Date.now();
+  const ways = [365, 30].flatMap((days) => (now ? [[days, active], [days, !active]] : [[days, false]]));
+  for (const [i, way] of ways.entries()) {
+    try { return await write(...way); } catch (e) {
+      if (e.code !== 'permission-denied' || i === ways.length - 1) throw e;
+    }
+  }
 }
 
 $('arti-form').addEventListener('submit', async (e) => {
@@ -178,15 +211,17 @@ $('arti-form').addEventListener('submit', async (e) => {
   try {
     await redeem(code);
     $('arti-code').value = '';
-    Tema.own(true);
+    await check();
     say('');
     Game.petals();
-    Game.toast('Kelimece Artı açıldı', 2600);
-    globalThis.KelimeceAccount.sync(); // rozet sıralamaya işlensin
+    globalThis.KelimeceSes('win');
+    Game.toast(`Artı ${dateText(save.plusUntil)} gününe kadar senin`, 3200);
+    $('arti').scrollTop = 0;
   } catch (err) {
     const wrong = ['permission-denied', 'not-found', 'failed-precondition'].includes(err.code);
+    const before = save.plusUntil;
     // Yanıt kaybolmuş ama kod işlenmiş olabilir.
-    if (await check().catch(() => false)) say('');
+    if ((await check().catch(() => false)) && save.plusUntil !== before) say('');
     else say(wrong ? 'Bu kod geçersiz ya da daha önce kullanılmış.' : 'Bağlantı kurulamadı. Kodun duruyor, yeniden dene.', true);
   } finally {
     $('arti-use').disabled = false;
@@ -198,9 +233,10 @@ $('arti-form').addEventListener('submit', async (e) => {
 async function check() {
   const u = user();
   if (!u) return false;
-  const has = (await cloud.fb.getDoc(cloud.fb.doc(cloud.db, 'plus', u.uid))).exists();
+  const p = (await cloud.fb.getDoc(cloud.fb.doc(cloud.db, 'plus', u.uid))).data();
+  const has = !!p && untilOf(p) > Date.now();
   if (user()?.uid !== u.uid) return false;
-  if (Tema.own(has)) globalThis.KelimeceAccount.sync();
+  if (Tema.own(has, has ? untilOf(p) : null)) globalThis.KelimeceAccount.sync();
   draw();
   return has;
 }
@@ -216,10 +252,12 @@ if (config && !demo) {
   addEventListener('kelimece:account', () => { if (!user()) checked = null; draw(); });
 }
 addEventListener('kelimece:mode', draw);
+addEventListener('kelimece:arti-bitti', () => { draw(); globalThis.KelimeceAccount?.sync(); });
 
 draw();
 if (invited !== null) {
   $('help').close();
   $('arti-code').value = invited;
   open();
+  $('arti-form').scrollIntoView({ block: 'center' });
 }

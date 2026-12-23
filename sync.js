@@ -14,6 +14,8 @@
   const points = (tries) => (tries ? K.TRIES + 1 - tries : 0);
   const weekOf = (day) => Math.floor((day + 1) / 7); // haftalar pazartesi başlar
   const HISTORY_DAYS = 14;
+  // Artı rozeti sıralama satırında bittiği günle durur; süresi dolunca herkeste kaybolur.
+  const plusDay = (until) => Math.floor((until - Date.UTC(2026, 11, 22)) / 864e5);
 
   // Hesap kaydından herkese açık sıralama satırı.
   function standing(cloud, today) {
@@ -166,7 +168,7 @@
     return next;
   }
 
-  const api = { blank, emptyAbc, resultId, applyResult, pickDaily, merge, points, weekOf, standing };
+  const api = { blank, emptyAbc, resultId, applyResult, pickDaily, merge, points, weekOf, plusDay, standing };
   if (typeof module !== 'undefined') module.exports = api;
   else root.KelimeceSync = api;
 })(globalThis);

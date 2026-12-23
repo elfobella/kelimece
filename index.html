@@ -58,7 +58,7 @@
     <button id="mode-daily" data-mode="daily">Günlük</button>
     <button id="mode-free" data-mode="free">Sınırsız</button>
     <button id="mode-abc" data-mode="abc" aria-label="Alfabe Turu"><span>Alfabe</span></button>
-    <button id="open-plus" aria-label="Kelimece Artı"><span>Artı</span></button>
+    <button id="open-plus" aria-label="Kelimece Artı"><img class="arti-logo" src="img/arti.svg" alt=""><span>Artı</span></button>
   </div>
   <nav aria-label="Menü">
     <button id="open-league" class="icon" aria-label="Sıralama" hidden><svg viewBox="0 0 24 24"><path d="M7.5 4h9v6a4.5 4.5 0 0 1-9 0zM7.5 5.5H4c0 3 1.3 4.7 3.8 5M16.5 5.5H20c0 3-1.3 4.7-3.8 5M12 14.5V18M8.5 20h7"/></svg></button>
@@ -136,7 +136,7 @@
     <div id="rank-crest"></div>
     <h2 id="stats-title"></h2>
     <p id="rank-level"></p>
-    <p id="arti-tag" hidden>Kelimece Artı</p>
+    <p id="arti-tag" hidden><img class="arti-logo" src="img/arti.svg" alt="">Kelimece Artı</p>
     <div id="rank-dots" aria-hidden="true"></div>
     <span class="meter"><i></i></span>
     <p id="rank-left"></p>
@@ -154,7 +154,7 @@
     <div id="streak"></div>
     <div id="tiles"></div>
     <button id="arti-card" type="button">
-      <span class="mini" aria-hidden="true"><i>A</i><i class="p">R</i><i class="c">T</i></span>
+      <img class="arti-logo" src="img/arti.svg" alt="">
       <span><b>Kelimece Artı</b><small id="arti-card-text"></small></span>
     </button>
     <section aria-labelledby="case-title">
@@ -213,29 +213,56 @@
 
 <dialog id="arti" aria-labelledby="arti-title">
   <form method="dialog"><button class="icon close" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
-  <h2 id="arti-title">Kelimece Artı</h2>
+  <div id="arti-head"><img class="arti-logo" src="img/arti.svg" alt=""><h2 id="arti-title">Kelimece Artı</h2></div>
   <p id="arti-lead"></p>
   <div id="arti-home">
     <div id="arti-games"></div>
+    <section id="arti-plans" aria-labelledby="plans-title">
+      <h3 id="plans-title">Planını seç <button id="have-code" type="button" class="link">Kodum var</button></h3>
+      <label class="plan"><input type="radio" name="plan" value="year" checked><span><b>Yıllık</b><small id="plan-year-text"></small></span><span class="price"><em id="plan-year-tag"></em><b id="plan-year-price"></b></span></label>
+      <label class="plan"><input type="radio" name="plan" value="month"><span><b>Aylık</b><small>30 gün, denemek için ideal.</small></span><span class="price"><b id="plan-month-price"></b></span></label>
+      <p class="privacy">Bir kez ödersin, kendiliğinden yenilenmez. <a href="arti-kosullar.html">Koşullar</a></p>
+    </section>
+    <section id="arti-compare">
+      <h3>Ne değişiyor?</h3>
+      <table>
+        <thead><tr><th></th><th>Ücretsiz</th><th>Artı</th></tr></thead>
+        <tbody>
+          <tr><th>Günün kelimesi ve günün Alfabe turu</th><td>Var</td><td>Var</td></tr>
+          <tr><th>Sınırsız mod</th><td>Var</td><td>Var</td></tr>
+          <tr><th>Alfabe antrenmanı</th><td id="arti-practice"></td><td>Sınırsız</td></tr>
+          <tr><th>6 harf, 7 harf, Üç Can, geçmiş günler</th><td>1’er deneme</td><td>Sınırsız</td></tr>
+          <tr><th>Beş özel tema</th><td>Önizleme</td><td>Var</td></tr>
+          <tr><th>Sıralamada Artı logosu</th><td>Yok</td><td>Var</td></tr>
+        </tbody>
+      </table>
+      <p class="privacy">Artı, sıralama puanında ve hediyelerde avantaj sağlamaz.</p>
+    </section>
     <h3 id="themes-title">Temalar</h3>
     <p id="themes-hint" class="privacy">Dokununca hemen denersin, pencere kapanınca eskisine döner.</p>
     <div id="themes" role="group" aria-labelledby="themes-title"></div>
-    <div id="arti-offer">
-      <h3>Artı ile hepsi senin</h3>
-      <ul>
-        <li>Dört oyun da sınırsız</li>
-        <li id="arti-practice">Sınırsız Alfabe antrenmanı</li>
-        <li>Beş tema ve sıralamada lale rozeti</li>
-        <li>Giriş yaptığın her cihazda geçerli, tek seferlik</li>
-      </ul>
-      <p class="privacy">Günün kelimesi, Sınırsız mod ve günün Alfabe turu hep ücretsiz. Artı, sıralama puanında ve hediyelerde avantaj sağlamaz.</p>
+    <section aria-labelledby="how-title">
+      <h3 id="how-title">Nasıl alınır?</h3>
+      <ol id="arti-steps">
+        <li><b>Giriş yap.</b> Üyelik hesabına işlenir, her cihazında geçerli olur.</li>
+        <li><b>Öde.</b> Ayrı bir ödeme sayfası açılır, kart bilgin Kelimece’ye gelmez.</li>
+        <li><b>Kodunu gir.</b> Kod, ödeme sayfasında verdiğin iletişim bilgisine gönderilir.</li>
+      </ol>
       <form id="arti-form">
-        <label for="arti-code">Kodun var mı?</label>
+        <label id="arti-code-label" for="arti-code"></label>
         <div class="code-row"><input id="arti-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX"><button id="arti-use" class="second">Kullan</button></div>
+        <label class="agree"><input id="arti-agree" type="checkbox" required><span>Üyeliğim kodu kullanınca hemen başlasın. Bu kod için cayma hakkımın kalmayacağını biliyorum.</span></label>
       </form>
       <p id="arti-message" role="status"></p>
-      <p id="arti-buy-note" class="privacy"></p>
-    </div>
+    </section>
+    <section aria-labelledby="faq-title">
+      <h3 id="faq-title">Merak edilenler</h3>
+      <details><summary>Kendiliğinden yenilenir mi?</summary><p>Hayır. Süre bitince Artı kapanır, kartından yeniden para çekilmez. İstersen yeni kod alırsın.</p></details>
+      <details><summary>Süre bitince rekorlarım silinir mi?</summary><p>Hayır. Rekorların ve temaların durur, yenileyince kaldığın yerden sürer.</p></details>
+      <details><summary>Süre bitmeden yeni kod kullanırsam?</summary><p>Kalan günlerin yanmaz, yeni süre üstüne eklenir.</p></details>
+      <details><summary>İade alabilir miyim?</summary><p>Kodunu kullanmadıysan 14 gün içinde ödeme sayfasındaki satıcıya yazarak iade isteyebilirsin. Ayrıntılar <a href="arti-kosullar.html">koşullarda</a>.</p></details>
+      <details><summary>18 yaşından küçüğüm, alabilir miyim?</summary><p>Önce ailene sor, ödemeyi onlar yapsın.</p></details>
+    </section>
     <div id="arti-foot"><button id="arti-buy" type="button" class="primary wide-button"></button></div>
   </div>
   <div id="arti-past" hidden>

@@ -4,6 +4,15 @@
   if (!Game) return;
   const { save } = Game;
   const THEMES = [['klasik', 'Klasik'], ['cini', 'Çini'], ['gece', 'Gece'], ['gul', 'Gül'], ['kahve', 'Kahve'], ['gazete', 'Gazete']];
+  // Süresi dolan üyelik cihazda da kapanır; rekorlar ve seçilen tema durur.
+  function lapse() {
+    if (!save.plus || Date.now() < save.plusUntil) return false;
+    save.plus = false;
+    save.plusEnded = true;
+    Game.persist();
+    return true;
+  }
+  lapse();
   let trying = null; // satın almadan önce denenen tema; kaydedilmez
   const chosen = () => (save.plus && THEMES.some(([id]) => id === save.settings.theme) ? save.settings.theme : 'klasik');
   const current = () => trying ?? chosen();
@@ -27,9 +36,11 @@
     } else trying = id;
     apply();
   }
-  function own(yes) {
-    if (!!save.plus === yes) return false;
+  function own(yes, until = null) {
+    if (!!save.plus === yes && save.plusUntil === until) return false;
     save.plus = yes;
+    save.plusUntil = until;
+    if (yes) save.plusEnded = false;
     if (yes && trying) save.settings.theme = trying;
     trying = null;
     Game.persist();
@@ -37,10 +48,11 @@
     return true;
   }
   const demo = globalThis.KELIMECE_DEMO === true || /[?&]ornek\b/.test(location.search);
-  const selling = () => demo || !!globalThis.KELIMECE_ARTI?.link;
+  const selling = () => demo || Object.values(globalThis.KELIMECE_ARTI ?? {}).some((p) => p.link);
   const stopTrying = () => { trying = null; apply(); };
 
   apply();
+  setInterval(() => { if (lapse()) { apply(); dispatchEvent(new Event('kelimece:arti-bitti')); } }, 30e3);
   addEventListener('kelimece:mode', apply); // çıkış yapılınca klasik temaya dönülür
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply);
   globalThis.KelimeceTema = { THEMES, demo, selling, current, pick, own, stopTrying };

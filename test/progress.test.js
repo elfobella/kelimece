@@ -99,3 +99,7 @@ test('başarım basamakları giderek zorlaşır ve daha çok kazandırır', () =
     for (let i = 1; i < a.goals.length; i++) assert.ok(a.goals[i][0] > a.goals[i - 1][0] && a.goals[i][1] > a.goals[i - 1][1], a.id);
   }
 });
+
+test('kazanılan her basamağın nedeni yazılıdır', () => {
+  for (const a of P.ACHIEVEMENTS) for (const [n] of a.goals) assert.match(a.why(n), /(din|dın|dun|dün|tın|tin)$/, a.id);
+});

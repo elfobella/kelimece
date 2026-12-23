@@ -8,7 +8,7 @@
     ...Object.fromEntries(SOURCES.map((s) => [`s_${s}`, 1])),
     ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`h${i}`, 1])),
   };
-  const GAMES = ['daily', 'free', 'abcd', 'abcf', 'gift'];
+  const GAMES = ['daily', 'free', 'abcd', 'abcf', 'gift', 'plus'];
   const PLAYS = {
     sec: 7200, any: 1, u_free: 1, u_abcf: 1,
     ...Object.fromEntries(GAMES.flatMap((g) => [[`${g}_s`, 50], [`${g}_e`, 50]])),
@@ -109,6 +109,7 @@
         game('abcd', 'Alfabe, günün turu', t('abcd_s')),
         game('abcf', 'Alfabe, antrenman', t('u_abcf')),
         game('gift', 'Hediyeli kelime', t('gift_s')),
+        game('plus', 'Kelimece Artı oyunları', t('plus_s')),
       ],
       tries: [1, 2, 3, 4, 5, 6].map((i) => t(`t${i}`)).concat(Math.max(0, t('daily_e') - t('daily_w'))),
       sources: SOURCES.map((s) => [s, t(`s_${s}`)]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]),

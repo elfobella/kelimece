@@ -187,7 +187,7 @@ service cloud.firestore {
       allow create: if soon(day) && fits(request.resource.data, {});
       allow update: if soon(day) && fits(request.resource.data, resource.data);
       function fits(n, o) {
-        return n.keys().hasOnly(['sec', 'any', 'u_free', 'u_abcf', 'daily_s', 'daily_e', 'free_s', 'free_e', 'abcd_s', 'abcd_e', 'abcf_s', 'abcf_e', 'gift_s', 'gift_e', 'daily_w', 'free_w', 'gift_w', 'abcd_k', 'abcf_k', 't1', 't2', 't3', 't4', 't5', 't6', 'hard', 'share', 'profile', 'league', 'signup', 'arti', 'satinal'])
+        return n.keys().hasOnly(['sec', 'any', 'u_free', 'u_abcf', 'daily_s', 'daily_e', 'free_s', 'free_e', 'abcd_s', 'abcd_e', 'abcf_s', 'abcf_e', 'gift_s', 'gift_e', 'plus_s', 'plus_e', 'daily_w', 'free_w', 'gift_w', 'abcd_k', 'abcf_k', 't1', 't2', 't3', 't4', 't5', 't6', 'hard', 'share', 'profile', 'league', 'signup', 'arti', 'satinal'])
           && n.get('sec', 0) - o.get('sec', 0) >= 0 && n.get('sec', 0) <= o.get('sec', 0) + 7200
           && n.get('any', 0) - o.get('any', 0) in [0, 1]
           && n.get('u_free', 0) - o.get('u_free', 0) in [0, 1]
@@ -219,7 +219,9 @@ service cloud.firestore {
           && n.get('league', 0) - o.get('league', 0) >= 0 && n.get('league', 0) <= o.get('league', 0) + 50
           && n.get('signup', 0) - o.get('signup', 0) >= 0 && n.get('signup', 0) <= o.get('signup', 0) + 5
           && n.get('arti', 0) - o.get('arti', 0) >= 0 && n.get('arti', 0) <= o.get('arti', 0) + 50
-          && n.get('satinal', 0) - o.get('satinal', 0) >= 0 && n.get('satinal', 0) <= o.get('satinal', 0) + 50;
+          && n.get('satinal', 0) - o.get('satinal', 0) >= 0 && n.get('satinal', 0) <= o.get('satinal', 0) + 50
+          && n.get('plus_s', 0) - o.get('plus_s', 0) >= 0 && n.get('plus_s', 0) <= o.get('plus_s', 0) + 50
+          && n.get('plus_e', 0) - o.get('plus_e', 0) >= 0 && n.get('plus_e', 0) <= o.get('plus_e', 0) + 50;
       }
     }
   }

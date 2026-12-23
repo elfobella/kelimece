@@ -8,7 +8,7 @@
   const finished = (d, answer) => !!d && (d.guesses.length === K.TRIES || d.guesses[d.guesses.length - 1] === answer);
 
   // Günlük sonuçların kimliği gündür: aynı gün iki cihazda oynansa da bir kez sayılır.
-  const resultId = (mode, day) => (mode === 'daily' ? `d${day}` : mode === 'abc' && day !== null ? `a${day}` : `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`);
+  const resultId = (mode, day) => (mode === 'daily' ? `d${day}` : mode === 'abc' && day !== null ? `a${day}` : mode === 'past' ? `p${day}` : `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`);
 
   // Sıralama puanı: ilk denemede bilen 6, altıncıda bilen 1, bilemeyen 0 alır.
   const points = (tries) => (tries ? K.TRIES + 1 - tries : 0);
@@ -62,8 +62,24 @@
     };
   }
 
+  // Kelimece Artı oyunları: l6 ve l7 uzun kelimeler, can Üç Can, past geçmiş günler.
+  // Kendi rekorlarını tutar; XP'ye ve sıralamaya girmez.
+  function applyPlus(stats, r) {
+    if (r.mode === 'can') return { ...stats, can: { played: (stats.can?.played || 0) + 1, best: Math.max(stats.can?.best || 0, r.known) } };
+    if (r.mode === 'past') return { ...stats, past: { [`d${r.day}`]: r.won ? r.tries : 0, ...stats.past } }; // ilk sonuç kalır
+    return { ...stats, [r.mode]: K.addResult(stats[r.mode] || K.emptyStats(), r.won, r.tries) };
+  }
+  function combinePlus(a, b) {
+    const out = {};
+    for (const k of ['l6', 'l7']) if (a[k] || b[k]) out[k] = a[k] && b[k] ? combine(a[k], b[k]) : a[k] || b[k];
+    if (a.can || b.can) out.can = { played: (a.can?.played || 0) + (b.can?.played || 0), best: Math.max(a.can?.best || 0, b.can?.best || 0) };
+    if (a.past || b.past) out.past = { ...b.past, ...a.past };
+    return out;
+  }
+
   function applyResult(stats, r) {
     if (r.mode === 'abc') return applyAbc(stats, r);
+    if (['l6', 'l7', 'can', 'past'].includes(r.mode)) return applyPlus(stats, r);
     const mode = r.mode;
     const old = stats[mode];
     let next = K.addResult(old, r.won, r.tries, r.day);
@@ -131,7 +147,7 @@
         seen.add(id);
       }
       const extra = next.stats.extra || local.stats.extra ? { extra: addUp(next.stats.extra, local.stats.extra) } : {};
-      next.stats = { daily: combine(next.stats.daily, daily), free: combine(next.stats.free, local.stats.free), ...extra };
+      next.stats = { daily: combine(next.stats.daily, daily), free: combine(next.stats.free, local.stats.free), ...extra, ...combinePlus(next.stats, local.stats) };
       const abc = combineAbc(cloud?.stats.abc, local.stats.abc);
       if (abc) next.stats.abc = abc;
       if (local.stats.abc?.last != null) seen.add(resultId('abc', local.stats.abc.last));

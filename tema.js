@@ -36,10 +36,12 @@
     apply();
     return true;
   }
+  const demo = globalThis.KELIMECE_DEMO === true || /[?&]ornek\b/.test(location.search);
+  const selling = () => demo || !!globalThis.KELIMECE_ARTI?.link;
   const stopTrying = () => { trying = null; apply(); };
 
   apply();
   addEventListener('kelimece:mode', apply); // çıkış yapılınca klasik temaya dönülür
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply);
-  globalThis.KelimeceTema = { THEMES, current, pick, own, stopTrying };
+  globalThis.KelimeceTema = { THEMES, demo, selling, current, pick, own, stopTrying };
 })();

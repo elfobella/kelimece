@@ -75,8 +75,32 @@
   let view = 'home';
   let shown = 'daily';
 
+  // Dokunulan başarım: neden kazanıldı, sıradaki basamak ne.
+  function openBadge(id) {
+    const a = now.achievements.find((x) => x.id === id);
+    const head = medal(a.id, a.tier, a.tiers);
+    $('badge-face').replaceChildren(head);
+    $('badge-name').textContent = a.name;
+    $('badge-why').textContent = a.tier ? `${a.why}. Bununla ${num(a.xp)} XP kazandın.` : 'Henüz kazanmadın. İlk basamak için aşağıdaki hedefe ulaş.';
+    $('badge-steps').replaceChildren(...a.steps.map((s, i) => {
+      const done = i < a.tier;
+      const li = el('li', done ? 'done' : i === a.tier ? 'next' : '');
+      const text = el('span');
+      text.append(el('b', '', s.text), el('small', '', done ? 'Kazandın' : i === a.tier ? `${num(a.value)}/${num(a.goal)}` : 'Sırada'));
+      li.append(el('i'), text, el('small', 'reward', `+${num(s.xp)} XP`));
+      return li;
+    }));
+    $('badge-steps').hidden = a.done && a.tiers === 1; // tek basamakta liste aynı cümleyi yineler
+    $('badge').showModal();
+    $('badge').scrollTop = 0;
+  }
+
   function badgeRow(a) {
-    const li = el('li');
+    const row = el('li');
+    const li = el('button');
+    li.type = 'button';
+    li.addEventListener('click', () => openBadge(a.id));
+    row.append(li);
     const body = el('div');
     body.append(el('b', '', a.name), el('small', '', a.text));
     if (a.done) body.append(el('small', 'done', 'Tamamlandı'));
@@ -93,13 +117,13 @@
     if (!a.done) side.append(el('small', 'reward', `+${num(a.reward)} XP`));
     if (a.tiers > 1) side.append(el('small', '', `${a.tier}/${a.tiers}`));
     li.append(medal(a.id, a.tier, a.tiers), body, side);
-    return li;
+    return row;
   }
 
   function nearestRow() {
     const li = badgeRow(now.nearest);
     li.classList.add('nearest');
-    li.prepend(el('span', 'tag', 'En yakın hedefin'));
+    li.firstChild.prepend(el('span', 'tag', 'En yakın hedefin'));
     return li;
   }
 
@@ -173,7 +197,9 @@
   function drawCase() {
     const top = now.achievements.filter((a) => a.tier).sort((a, b) => b.tier / b.tiers - a.tier / a.tiers || b.xp - a.xp).slice(0, 4);
     $('case').replaceChildren(...top.map((a) => {
-      const d = el('div');
+      const d = el('button');
+      d.type = 'button';
+      d.addEventListener('click', () => openBadge(a.id));
       d.append(medal(a.id, a.tier, a.tiers), el('small', '', a.name));
       return d;
     }));
@@ -249,6 +275,7 @@
   /* ---------- Bildirimler ---------- */
   let queue = [];
   let timer;
+  let onShow = null; // ekrandaki bildirim
   function hideAward() {
     clearTimeout(timer);
     queue = [];
@@ -258,7 +285,9 @@
     clearTimeout(timer);
     const a = queue.shift();
     $('award').hidden = true;
+    onShow = a || null;
     if (!a) return;
+    globalThis.KelimeceSes('badge');
     const text = el('span');
     text.append(el('small', '', a.kicker), el('b', '', a.title), el('small', '', a.text));
     $('award').replaceChildren(a.face, text);
@@ -284,14 +313,18 @@
     else if (level) items.push({ face: levelFace(level), kicker: 'Seviye atladın', title: `Seviye ${level}`, text: now.title });
     // En değerlisi tek, kalanı toplu: oyuncu bekletilmesin.
     const best = [...badges].sort((a, b) => b.xp - a.xp);
-    for (const b of best.slice(0, best.length > 2 ? 1 : 2)) items.push({ face: medal(b.id, b.tier, b.tiers), kicker: `Başarım açıldı, +${num(b.xp)} XP`, title: b.name, text: b.text });
+    for (const b of best.slice(0, best.length > 2 ? 1 : 2)) items.push({ face: medal(b.id, b.tier, b.tiers), badge: b.id, kicker: `Başarım açıldı, +${num(b.xp)} XP`, title: b.name, text: b.text });
     if (best.length > 2) items.push({ face: medal(best[1].id, best[1].tier, best[1].tiers), kicker: 'Başarım açıldı', title: `${best.length - 1} başarım daha`, text: 'Görmek için dokun' });
     if (!items.length) return;
     queue = items;
     nextAward();
     if (level && !calm.matches) document.querySelector('#open-stats .avatar').animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], { duration: 500 });
   });
-  $('award').addEventListener('click', open);
+  $('award').addEventListener('click', () => {
+    const id = onShow?.badge;
+    open();
+    if (id && $('stats').open) openBadge(id);
+  });
   addEventListener('kelimece:mode', hideAward);
   addEventListener('kelimece:stats', paint);
   paint();

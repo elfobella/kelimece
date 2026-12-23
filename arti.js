@@ -17,7 +17,7 @@ const params = new URLSearchParams(location.search);
 const invited = params.get('arti');
 if (invited !== null) {
   params.delete('arti');
-  history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
+  history.replaceState(history.state, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
 }
 
 /* ---------- Oyunlar ---------- */
@@ -45,7 +45,7 @@ const gameCards = GAMES.map((g) => {
 $('arti-games').append(...gameCards);
 
 async function launch(kind, day) {
-  if (Game.isBusy()) return;
+  while (Game.isBusy()) await new Promise((r) => setTimeout(r, 50));
   if (!mayPlay(kind)) {
     $('arti-foot').scrollIntoView({ block: 'nearest' });
     return Game.toast(Tema.selling() ? 'Denemeni kullandın. Artı ile sınırsız.' : 'Denemeni kullandın. Artı yakında açılıyor.', 2600);
@@ -87,6 +87,7 @@ $('past-back').addEventListener('click', () => showPast(false));
 
 // Oyun sonundaki düğme: üyeye yeni oyun, denemesi bitene pencere.
 globalThis.KelimeceArti = {
+  open,
   again: ({ kind }) => (kind === 'past' ? 'Başka gün seç' : save.plus ? (kind === 'can' ? 'Yeniden oyna' : 'Yeni kelime') : 'Artı’ya bak'),
   next({ kind }) {
     if (!save.plus) return open();
@@ -155,7 +156,6 @@ function open() {
   $('arti').scrollTop = 0;
   Game.olay('arti');
 }
-$('open-plus').addEventListener('click', (e) => { e.currentTarget.blur(); if (!Game.isBusy()) open(); });
 addEventListener('kelimece:arti', () => { open(); Game.toast('Bugünkü ücretsiz antrenmanını yaptın', 2600); });
 $('arti-card').addEventListener('click', open);
 $('arti').addEventListener('close', () => { Tema.stopTrying(); draw(); });
@@ -255,6 +255,7 @@ addEventListener('kelimece:mode', draw);
 addEventListener('kelimece:arti-bitti', () => { draw(); globalThis.KelimeceAccount?.sync(); });
 
 draw();
+if (globalThis.KELIMECE_ARTI_ISTENDI) open();
 if (invited !== null) {
   $('help').close();
   $('arti-code').value = invited;

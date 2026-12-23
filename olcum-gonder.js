@@ -13,7 +13,7 @@ const app = matchMedia('(display-mode: standalone)').matches || navigator.standa
 if (params.has('k') || params.has('oyun')) {
   params.delete('k');
   params.delete('oyun');
-  history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
+  history.replaceState(history.state, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
 }
 
 // Aynı adreste iki sekme olabilir: her işlemde cihazdaki kayıt yeniden okunur.

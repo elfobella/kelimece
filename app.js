@@ -95,7 +95,26 @@
   }
   const ended = (g) => g.guesses.length === K.TRIES || g.guesses.at(-1) === g.answer;
 
-  function start(next, given) {
+  // Ana sayfa ile oyun ekranı. Telefonun geri tuşu oyundan ana sayfaya döner.
+  const atHome = () => !document.documentElement.classList.contains('playing');
+  function view(playing) {
+    document.documentElement.classList.toggle('playing', playing);
+    if (!playing) dispatchEvent(new Event('kelimece:home'));
+    drawHome();
+  }
+  function goHome() {
+    if (history.state?.oyun) history.back(); // popstate ana sayfayı açar
+    else view(false);
+  }
+  addEventListener('popstate', (e) => {
+    for (const d of document.querySelectorAll('dialog[open]')) d.close();
+    const next = e.state?.oyun;
+    if (next === mode || ['daily', 'free', 'abc'].includes(next)) mode === next ? view(true) : start(next);
+    else view(false);
+  });
+
+  // quiet: ekran değişmeden arka planda hazırlanır.
+  function start(next, given, quiet) {
     mode = next;
     if (mode !== 'gift' && mode !== 'plus') save.mode = mode;
     if (mode === 'daily' && save.daily?.day !== today()) {
@@ -107,7 +126,12 @@
     typed = '';
     persist();
     draw();
+    if (!quiet) {
+      try { history[history.state?.oyun ? 'replaceState' : 'pushState']({ oyun: mode }, ''); } catch { /* gömülü sayfada geçmiş kapalı olabilir */ }
+      view(true);
+    }
     dispatchEvent(new CustomEvent('kelimece:mode', { detail: mode }));
+    if (!quiet && (mode === 'daily' || mode === 'free')) firstHelp();
   }
 
   /* ---------- Çizim ---------- */
@@ -121,10 +145,10 @@
     }
     return t;
   };
-  const line = (word = '', marks = []) => {
+  const line = (word = '', marks = [], n = size()) => {
     const l = document.createElement('div');
     l.className = 'line';
-    for (let i = 0; i < size(); i++) {
+    for (let i = 0; i < n; i++) {
       const t = tile(word[i], marks[i]);
       t.style.setProperty('--i', i);
       l.append(t);
@@ -145,13 +169,33 @@
     while (rows.length < K.TRIES) rows.push(line());
     $('board').style.setProperty('--n', size());
     $('board').replaceChildren(...rows);
-    $('open-plus').setAttribute('aria-pressed', mode === 'plus');
-    for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === mode);
+    $('mode-name').textContent = { daily: 'Günün kelimesi', free: 'Sınırsız', abc: 'Alfabe', gift: 'Hediyeli kelime' }[mode] ?? PLUS_NAME[game.kind];
+    $('go-home').setAttribute('aria-label', `${$('mode-name').textContent}, ana sayfaya dön`);
     paintKeys();
     paintSubmit();
     drawResult();
     dispatchEvent(new Event('kelimece:stats'));
   }
+
+  const PLUS_NAME = { l6: '6 harf', l7: '7 harf', can: 'Üç Can', past: 'Geçmiş gün' };
+
+  function drawHome() {
+    const d = save.daily?.day === today() ? save.daily : null;
+    const tries = d?.guesses.length ?? 0;
+    const known = tries > 0 && d.guesses.at(-1) === d.answer;
+    const done = known || tries === K.TRIES;
+    const last = tries ? d.guesses.at(-1) : '';
+    const marks = tries ? K.score(last, d.answer) : [];
+    $('home-tiles').replaceChildren(...line(last, marks, K.LENGTH).children);
+    $('home-daily').innerHTML = done ? `${known ? `${tries}. denemede bildin.` : 'Bugün olmadı.'} Yeni kelimeye <time id="home-countdown"></time>` : tries ? `${tries} tahmin yaptın, ${K.TRIES - tries} hakkın var.` : 'Bugün herkes aynı kelimeyi arıyor.';
+    $('home-go').textContent = done ? 'Sonucuna bak' : tries ? 'Devam et' : 'Oyna';
+    $('home-free').textContent = save.free?.guesses.length && !ended(save.free) ? 'Yarım oyunun var' : 'Bitince yenisi gelir';
+    const abc = save.abc?.daily?.day === today() ? save.abc.daily : null;
+    $('home-abc').textContent = !abc ? 'Her harfe bir kelime' : abc.done ? `Bugün ${abc.marks.filter((m) => m === 'right').length} harf bildin` : 'Turun yarım kaldı';
+    $('home-plus').textContent = save.plus ? 'Oyunların, temaların ve rekorların' : '6 ve 7 harf, Üç Can, geçmiş günler';
+    tick();
+  }
+  addEventListener('kelimece:stats', () => { if (atHome()) drawHome(); });
 
   function paintKeys() {
     const rank = { absent: 0, present: 1, correct: 2 };
@@ -427,7 +471,7 @@
     if (mode === 'daily' && game.day !== today() && !busy && (over() || (!game.guesses.length && !typed))) {
       start('daily');
     }
-    const el = $('countdown');
+    const el = $(atHome() ? 'home-countdown' : 'countdown');
     if (!el) return;
     const now = new Date();
     const s = Math.max(0, Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 1000));
@@ -485,7 +529,7 @@
   $('submit').addEventListener('click', () => press('enter'));
 
   addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if (atHome() || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
     if (e.key === 'Enter') {
       if (e.target.closest?.('button, a')) return; // odaktaki düğme kendi işini yapsın
       if (!e.repeat) press('enter');
@@ -498,11 +542,19 @@
   });
 
   for (const b of document.querySelectorAll('[data-mode]')) {
-    b.addEventListener('click', () => {
+    b.addEventListener('click', async () => {
       b.blur();
-      if (!busy && mode !== b.dataset.mode) start(b.dataset.mode);
+      while (busy) await wait(50); // önceki oyunun kutuları dönüyorsa dokunuş kaybolmasın
+      start(b.dataset.mode);
     });
   }
+  $('go-home').addEventListener('click', (e) => { e.currentTarget.blur(); goHome(); });
+  // Artı penceresi ayrı dosyada; o inmeden dokunulursa istek beklesin.
+  $('open-plus').addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    if (globalThis.KelimeceArti) KelimeceArti.open();
+    else globalThis.KELIMECE_ARTI_ISTENDI = true;
+  });
   const nextFree = () => { newFree(); start('free'); };
   $('share').addEventListener('click', () => { if (mode !== 'abc') share(); });
   $('again').addEventListener('click', (e) => {
@@ -515,6 +567,13 @@
   });
 
   $('open-help').addEventListener('click', () => { $('settings').close(); $('help').showModal(); });
+  $('open-how').addEventListener('click', () => $('help').showModal());
+  function firstHelp() {
+    if (save.seenHelp) return;
+    save.seenHelp = true;
+    persist();
+    $('help').showModal();
+  }
   $('open-settings').addEventListener('click', () => $('settings').showModal());
   for (const d of document.querySelectorAll('dialog')) {
     d.addEventListener('click', (e) => { if (e.target === d && outside(d, e)) d.close(); });
@@ -573,7 +632,7 @@
   globalThis.KelimeceGame = {
     KEY, save, today, answerOf, toast, petals, start, layout, persist, statsHtml, record, send, olay, animate, tick,
     say: (text) => { if (!$('toast').classList.contains('on')) $('toast').textContent = text; }, // yalnızca ekran okuyucuya
-    startPlus, dateOf, ended,
+    startPlus, dateOf, ended, atHome,
     abcPress: () => {}, // alfabe-ui.js doldurur
     mode: () => mode,
     isBusy: () => busy,
@@ -588,7 +647,7 @@
       const changed = best && best.day === today() && best.guesses.join() !== (save.daily?.guesses.join() ?? '');
       if (changed) save.daily = { ...best, answer: answerOf(best.day) };
       save.name = cloud.name || '';
-      if (changed && mode === 'daily') start('daily');
+      if (changed && mode === 'daily') start('daily', null, true);
       else persist();
       dispatchEvent(new Event('kelimece:stats'));
     },
@@ -598,19 +657,21 @@
         uid: null, name: '', plus: false, plusUntil: null, plusEnded: false, guestId: KelimeceSync.resultId('guest'), pending: [], daily: null, free: null, abc: null, long: null, recent: [],
         stats: { daily: K.emptyStats(), free: K.emptyStats() },
       });
-      start(save.mode);
+      start(save.mode, null, true);
     },
   };
 
   applyContrast();
   layout();
-  const asked = new URLSearchParams(location.search).get('oyun'); // ana ekran kısayolları
-  if (['daily', 'free', 'abc'].includes(asked)) save.mode = asked;
-  if (save.mode !== 'abc') start(save.mode === 'free' ? 'free' : 'daily'); // alfabeyi kendi dosyası başlatır
+  // Ana sayfayla açılır; kısayol ya da sayfa yenilemesi doğrudan oyuna girer.
+  const GAMES = ['daily', 'free', 'abc'];
+  const linked = new URLSearchParams(location.search).get('oyun');
+  const asked = history.state?.oyun ?? linked;
+  if (!GAMES.includes(asked)) {
+    if (history.state?.oyun) history.replaceState(null, '');
+    start('daily', null, true);
+    view(false);
+  } else if (asked === 'abc') save.mode = 'abc'; // alfabeyi kendi dosyası başlatır
+  else start(asked);
   setInterval(tick, 1000);
-  if (!save.seenHelp) {
-    save.seenHelp = true;
-    persist();
-    $('help').showModal();
-  }
 }

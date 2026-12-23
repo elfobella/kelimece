@@ -41,7 +41,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232f49e8'/%3E%3Cpath d='M10 7v18M22 7L11 17l11 8' fill='none' stroke='%23fff' stroke-width='4.5'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap">
+<link rel="preload" href="font/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -54,12 +54,7 @@
 </aside>
 <header>
   <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path class="petal" d="M16 3c5 5 6.5 10 5 18H11C9.5 13 11 8 16 3Z"/><path class="side" d="M5 7c6 1 10 6 11 15C9 22 4 17 5 7ZM27 7c-6 1-10 6-11 15 7 0 12-5 11-15Z"/><path class="stem" d="M16 21v9"/></svg><span>Kelimece</span></h1>
-  <div class="modes" role="group" aria-label="Oyun modu">
-    <button id="mode-daily" data-mode="daily">Günlük</button>
-    <button id="mode-free" data-mode="free">Sınırsız</button>
-    <button id="mode-abc" data-mode="abc" aria-label="Alfabe Turu"><span>Alfabe</span></button>
-    <button id="open-plus" aria-label="Kelimece Artı"><img class="arti-logo" src="img/arti.svg" alt=""><span>Artı</span></button>
-  </div>
+  <button id="go-home" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span id="mode-name"></span></button>
   <nav aria-label="Menü">
     <button id="open-league" class="icon" aria-label="Sıralama" hidden><svg viewBox="0 0 24 24"><path d="M7.5 4h9v6a4.5 4.5 0 0 1-9 0zM7.5 5.5H4c0 3 1.3 4.7 3.8 5M16.5 5.5H20c0 3-1.3 4.7-3.8 5M12 14.5V18M8.5 20h7"/></svg></button>
     <button id="open-stats" class="icon" aria-label="Profilin"><span class="avatar" aria-hidden="true"><span class="face"></span><b></b></span></button>
@@ -67,6 +62,25 @@
   </nav>
 </header>
 
+<section id="home" aria-label="Oyunlar">
+  <button id="mode-daily" data-mode="daily" type="button">
+    <span id="home-tiles" aria-hidden="true"></span>
+    <b>Günün kelimesi</b><small id="home-daily">Bugün herkes aynı kelimeyi arıyor.</small>
+    <span id="home-go" class="go">Oyna</span>
+  </button>
+  <div class="pair">
+    <button id="mode-free" data-mode="free" type="button">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16c-3-4-5-6-8-6a6 6 0 0 0 0 12c3 0 5-2 8-6s5-6 8-6a6 6 0 0 1 0 12c-3 0-5-2-8-6z"/></svg>
+      <b>Sınırsız</b><small id="home-free">Bitince yenisi gelir</small>
+    </button>
+    <button id="mode-abc" data-mode="abc" type="button">
+      <span class="az" aria-hidden="true">A–Z</span>
+      <b>Alfabe</b><small id="home-abc">Her harfe bir kelime</small>
+    </button>
+  </div>
+  <button id="open-plus" type="button"><img class="arti-logo" src="img/arti.svg" alt=""><span><b>Kelimece Artı</b><small id="home-plus">6 ve 7 harf, Üç Can, geçmiş günler</small></span></button>
+  <div id="home-links"><button id="open-how" type="button">Nasıl oynanır?</button><a href="gizlilik.html">Gizlilik</a></div>
+</section>
 <main>
   <div id="stage"><div id="board" role="group" aria-label="Tahmin tahtası"></div>
     <section id="abc" aria-label="Alfabe Turu" hidden>

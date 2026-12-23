@@ -5,7 +5,7 @@
 <title>Kelimece yönetim</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap">
+<link rel="preload" href="font/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <style>
 html, body { height: auto; }
@@ -28,7 +28,7 @@ article li { overflow-wrap: anywhere; }
 progress { width: 100%; height: 12px; margin-top: 12px; accent-color: var(--blue); }
 .inline .danger, article .danger { min-height: 44px; padding: 0 16px; border-radius: 14px; }
 .page { max-width: 760px; }
-#panel { --c1: light-dark(#2f49e8, #6f83ff); --c2: light-dark(#e8743b, #e0713c); }
+#panel { --c1: var(--light, #2f49e8) var(--dark, #6f83ff); --c2: var(--light, #e8743b) var(--dark, #e0713c); }
 .sample { padding: 12px 16px; border-radius: 14px; background: var(--present); color: var(--on-present); }
 .tabs { display: flex; padding: 3px; border-radius: 22px; background: var(--empty); }
 .tabs button { flex: 1; min-height: 42px; padding: 0 12px; border-radius: 20px; background: none; color: var(--soft); font-weight: 600; font-size: 16px; white-space: nowrap; }
@@ -45,8 +45,8 @@ progress { width: 100%; height: 12px; margin-top: 12px; accent-color: var(--blue
 #kpis span { color: var(--soft); font-size: 15px; line-height: 1.25; }
 #kpis b { font-size: 30px; line-height: 1.15; }
 #kpis small { font-size: 14px; font-weight: 600; color: var(--soft); }
-#kpis .up { color: light-dark(#0d6e3f, #4fd394); }
-#kpis .down { color: light-dark(#b52d22, #ff8a7c); }
+#kpis .up { color: var(--light, #0d6e3f) var(--dark, #4fd394); }
+#kpis .down { color: var(--light, #b52d22) var(--dark, #ff8a7c); }
 .hint, .legend, .none { margin: 6px 0 10px; color: var(--soft); font-size: 15px; }
 #notes { margin: 8px 0; padding: 14px 18px 14px 36px; border-radius: 18px; background: var(--empty); }
 #notes li { margin: 5px 0; }
@@ -57,7 +57,7 @@ progress { width: 100%; height: 12px; margin-top: 12px; accent-color: var(--blue
 .chart svg { display: block; touch-action: pan-y; }
 .chart text { fill: var(--soft); font-size: 13px; font-family: inherit; }
 .chart .strong { fill: var(--ink); font-weight: 600; font-size: 14px; }
-.grid { stroke: light-dark(#e4e6f1, #272b3b); }
+.grid { stroke: var(--light, #e4e6f1) var(--dark, #272b3b); }
 .cross { stroke: var(--soft); }
 .line-c1, .line-c2 { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .line-c1 { stroke: var(--c1); } .line-c2 { stroke: var(--c2); }

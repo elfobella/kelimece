@@ -97,7 +97,7 @@ if (config) {
   let written = '';
   async function publish(user, record) {
     if (!record.name) return;
-    const row = { ...Sync.standing(record, Game.today()), ...(save.plus && save.plusUntil && { plus: Sync.plusDay(save.plusUntil) }) };
+    const row = { ...Sync.standing(record, Game.today()), ...(save.plus && save.plusUntil && !save.adminPlus && { plus: Sync.plusDay(save.plusUntil) }) };
     const key = user.uid + JSON.stringify(row);
     if (key === written) return;
     try {

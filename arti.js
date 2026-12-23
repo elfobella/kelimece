@@ -137,7 +137,7 @@ function draw() {
   const selling = Tema.selling();
   $('arti-tag').hidden = !has;
   $('arti-card-text').textContent = has ? 'Oyunların ve rekorların.' : 'Dört oyun daha, temalar ve sınırsız Alfabe.';
-  $('arti-lead').textContent = has ? `Üyeliğin ${dateText(save.plusUntil)} gününe kadar sürüyor.` : save.plusEnded ? 'Artı süren doldu. Rekorların duruyor.' : 'Dört oyunu da bir kez ücretsiz dene.';
+  $('arti-lead').textContent = has && save.adminPlus ? 'Yönetici olarak açtın. Ayarlar’dan kapatabilirsin.' : has ? `Üyeliğin ${dateText(save.plusUntil)} gününe kadar sürüyor.` : save.plusEnded ? 'Artı süren doldu. Rekorların duruyor.' : 'Dört oyunu da bir kez ücretsiz dene.';
   gameCards.forEach((b, i) => {
     const { kind, best } = GAMES[i];
     b.classList.toggle('locked', !mayPlay(kind));
@@ -148,6 +148,8 @@ function draw() {
     const { kind } = GAMES[i];
     b.lastChild.textContent = half(kind) ? 'Devam et' : kind === 'past' ? 'Gün seç' : kind === 'can' && save.stats.can ? `Rekorun ${save.stats.can.best}` : 'Oyna';
   });
+  $('admin-plus').hidden = !save.admin;
+  $('set-plus').checked = has;
   $('my-themes').hidden = !has;
   $('arti-try').hidden = has;
   const offer = !has || save.plusUntil - Date.now() < SOON;
@@ -189,6 +191,7 @@ $('arti-buy').addEventListener('click', () => {
 // Süren üyeliğin süresi uzar. Cihazın saati yanlışsa sunucunun kabul edeceği öteki yol da denenir.
 const untilOf = (p) => p.start.toMillis() + p.days * 864e5;
 async function redeem(code) {
+  save.adminPlus = null; // yönetici kod denerse gerçek üyelik görünsün
   const { fb, db } = cloud;
   const { uid } = user();
   const mine = fb.doc(db, 'plus', uid);
@@ -246,13 +249,34 @@ $('arti-form').addEventListener('submit', async (e) => {
 async function check() {
   const u = user();
   if (!u) return false;
-  const p = (await cloud.fb.getDoc(cloud.fb.doc(cloud.db, 'plus', u.uid))).data();
-  const has = !!p && untilOf(p) > Date.now();
+  const { fb, db } = cloud;
+  const [plus, admin] = await Promise.all(['plus', 'admins'].map((c) => fb.getDoc(fb.doc(db, c, u.uid))));
   if (user()?.uid !== u.uid) return false;
+  const p = plus.data();
+  const has = !!p && untilOf(p) > Date.now();
+  if (save.admin !== admin.exists()) {
+    save.admin = admin.exists();
+    if (!save.admin) save.adminPlus = null;
+    Game.persist();
+  }
+  if (save.adminPlus !== null) {
+    Tema.own(save.adminPlus, save.adminPlus ? FOREVER : null);
+    draw();
+    return save.adminPlus;
+  }
   if (Tema.own(has, has ? untilOf(p) : null)) globalThis.KelimeceAccount.sync();
   draw();
   return has;
 }
+// Yönetici Artı'yı kendine açıp kapatır. Yalnızca bu cihazdaki görünümü değiştirir, sunucuya yazmaz.
+const FOREVER = Date.UTC(2100, 0);
+$('set-plus').addEventListener('change', (e) => {
+  if (!save.admin) return;
+  save.adminPlus = e.target.checked;
+  Tema.own(save.adminPlus, save.adminPlus ? FOREVER : null);
+  draw();
+  Game.toast(save.adminPlus ? 'Artı açıldı' : 'Artı kapandı');
+});
 let checked = null;
 if (config && !demo) {
   // Eşitlemeden sonra bakılır: başka hesabın kaydı o sırada temizlenir.

@@ -38,6 +38,7 @@ Testler: `npm test`
 | `olcum.js`, `olcum-gonder.js` | Anonim sayaçların kuralları ve gönderimi. Yeni sayaç `firestore.rules`'a da eklenir |
 | `nasil-oynanir.html`, `gizlilik.html`, `sayfa.css` | Arama motorlarının da okuduğu sayfalar |
 | `manifest.webmanifest`, `sitemap.xml`, `img/` | Ana ekrana ekleme, site haritası, simge ve paylaşım görseli |
+| `font/` | Outfit yazı tipi (SIL OFL 1.1), siteden yüklenir |
 | `arti.js`, `tema.js`, `arti-ayar.js` | Kelimece Artı: kod kullanma, temalar, satış bağlantısı ve fiyat |
 | `ses.js` | Tarayıcıda üretilen oyun sesleri |
 | `words/alti.js`, `words/yedi.js` | 6 ve 7 harfli kelimeler, yalnızca gerekince yüklenir |

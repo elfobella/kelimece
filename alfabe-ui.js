@@ -401,6 +401,7 @@
     }
     enter();
   });
+  addEventListener('kelimece:home', pause);
   addEventListener('kelimece:stats', () => { if (active() && phase === 'menu') draw(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   addEventListener('pagehide', pause);
@@ -420,7 +421,7 @@
     from = null;
   });
   addEventListener('keydown', (e) => {
-    if (!active() || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!active() || Game.atHome() || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'ArrowLeft') look(-1);
     else if (e.key === 'ArrowRight') look(1);
   });

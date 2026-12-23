@@ -433,7 +433,7 @@ if (source) {
 
   addEventListener('kelimece:account', () => {
     if ($('gift').open && gift) drawGift();
-    if (!source.user() && playing && !demo) Game.start('daily'); // çıkış yapıldı
+    if (!source.user() && playing && !demo) Game.start('daily', null, true); // çıkış yapıldı
   });
   addEventListener('kelimece:synced', () => { if ($('league').open) { drawJoin(); drawBoard(); } });
 

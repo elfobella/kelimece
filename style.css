@@ -10,19 +10,19 @@
 :root[data-theme=dark] { --light: ; --dark: initial; }
 :root {
   color-scheme: light dark;
-  --ground: var(--light, #ffffff) var(--dark, #0e1016);
-  --sheet: var(--light, #e9ebfb) var(--dark, #1a1d29);
+  --ground: var(--light, #ffffff) var(--dark, #000000);
+  --sheet: var(--light, #e9ebfb) var(--dark, #0f1117);
   --ink: var(--light, #14172b) var(--dark, #f3f4fb);
   --soft: var(--light, #575c78) var(--dark, #a5abc6);
-  --empty: var(--light, #f0f1f8) var(--dark, #1c1f2c);
-  --line: var(--light, #ccd0e6) var(--dark, #3b4058);
-  --key: var(--light, #ffffff) var(--dark, #363b52);
-  --key-off: var(--light, #c9cce0) var(--dark, #11131c);
+  --empty: var(--light, #f0f1f8) var(--dark, #171922);
+  --line: var(--light, #ccd0e6) var(--dark, #363a4d);
+  --key: var(--light, #ffffff) var(--dark, #2b2f40);
+  --key-off: var(--light, #c9cce0) var(--dark, #07080b);
   --key-off-ink: var(--light, #4d5269) var(--dark, #858ba5);
   --blue: #2f49e8;
   --deep: #263dcb;
   --lit: var(--light, var(--blue)) var(--dark, #8d9bff); /* koyu zeminde okunan vurgu */
-  --idle: var(--light, #d5d9f3) var(--dark, #272b3c);
+  --idle: var(--light, #d5d9f3) var(--dark, #1d202b);
   --round: 22%;
   --coral: #ff5a47;
   --correct: #12894f;
@@ -273,7 +273,7 @@ html:not(.playing) main, html:not(.playing) #go-home, .playing #home, .playing h
 @keyframes from-right { from { translate: 36px 0; opacity: 0; } }
 @keyframes from-left { from { translate: -36px 0; opacity: 0; } }
 #abc-actions { display: none; gap: 8px; width: calc(100% - 14px); margin: 7px auto 0; }
-#abc-actions button { flex: 2; height: calc(var(--key-h) + 2px); border-radius: 16px; background: var(--light, #d5d9f3) var(--dark, #272b3c); color: var(--soft); font-size: 19px; font-weight: 600; }
+#abc-actions button { flex: 2; height: calc(var(--key-h) + 2px); border-radius: 16px; background: var(--light, #d5d9f3) var(--dark, #1d202b); color: var(--soft); font-size: 19px; font-weight: 600; }
 #abc-actions #pass { flex: 1; background: var(--present); color: var(--on-present); }
 #abc-actions #pass.back { background: var(--key); color: var(--ink); }
 #abc-actions .ready { background: var(--blue); color: #fff; }
@@ -321,7 +321,7 @@ dialog {
 }
 dialog::backdrop { background: #080a14a8; }
 dialog h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.1; font-weight: 700; }
-dialog { background: var(--light, #ffffff) var(--dark, #1a1d29); }
+dialog { background: var(--light, #ffffff) var(--dark, #0f1117); }
 dialog p { margin: 6px 0 12px; }
 .close { float: right; margin: -8px -8px 0 0; }
 .example { --size: 42px; margin-top: 14px; }
@@ -368,7 +368,7 @@ dialog .second { background: transparent; box-shadow: inset 0 0 0 1.5px var(--li
 .level { flex: none; display: grid; place-items: center; width: 58px; height: 62px; background: #ffc533; color: #2b1d00; clip-path: polygon(50% 0, 100% 22%, 100% 72%, 50% 100%, 0 72%, 0 22%); font-size: 25px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .level.small { width: 29px; height: 31px; font-size: 14px; }
 .icon .level.small { margin: 0 -3px; }
-.meter { display: block; flex: 1; height: 10px; border-radius: 5px; overflow: hidden; background: var(--light, #d3d7ee) var(--dark, #363b52); }
+.meter { display: block; flex: 1; height: 10px; border-radius: 5px; overflow: hidden; background: var(--light, #d3d7ee) var(--dark, #2b2f40); }
 .meter i { display: block; height: 100%; border-radius: 5px; background: #ffc533; transition: width .8s .2s; }
 #result-xp { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 400px; min-height: 40px; padding: 0 4px; background: none; color: inherit; }
 #gain { font-weight: 700; white-space: nowrap; }
@@ -384,7 +384,7 @@ dialog .second { background: transparent; box-shadow: inset 0 0 0 1.5px var(--li
 /* Profil sayfası */
 #stats > form { position: sticky; top: 0; z-index: 2; height: 0; }
 /* Başlık kayıp gidince üstte ince bir çubuk kalır */
-#stats > form::before { content: "Profil"; position: absolute; inset: -22px -22px auto; padding: calc(17px + env(safe-area-inset-top)) 22px 15px; border-bottom: 1px solid var(--line); background: var(--light, #ffffff) var(--dark, #1a1d29); font-size: 20px; line-height: 28px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .15s; }
+#stats > form::before { content: "Profil"; position: absolute; inset: -22px -22px auto; padding: calc(17px + env(safe-area-inset-top)) 22px 15px; border-bottom: 1px solid var(--line); background: var(--light, #ffffff) var(--dark, #0f1117); font-size: 20px; line-height: 28px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .15s; }
 #stats.scrolled > form::before { opacity: 1; }
 #stats.scrolled .close { background: var(--empty); color: var(--ink); }
 #stats h3 { scroll-margin-top: 50px; }
@@ -584,7 +584,7 @@ li .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowra
 #my-rank .rank, #ranks .me .rank { color: #fff; }
 #my-rank { position: sticky; bottom: -22px; padding: 8px 0 12px; background: inherit; }
 #my-rank:empty { display: none; }
-#league { background: var(--light, #ffffff) var(--dark, #1a1d29); }
+#league { background: var(--light, #ffffff) var(--dark, #0f1117); }
 #join { margin-top: 10px; }
 #open-help { margin-top: 8px; }
 
@@ -702,7 +702,7 @@ li .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowra
   --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M0 27.500h28' stroke='black'/%3E%3C/svg%3E");
 }
 [data-tema=klasik] {
-  --ground: var(--light, #ffffff) var(--dark, #0e1016); --ink: var(--light, #14172b) var(--dark, #f3f4fb); --empty: var(--light, #f0f1f8) var(--dark, #1c1f2c); --line: var(--light, #ccd0e6) var(--dark, #3b4058);
+  --ground: var(--light, #ffffff) var(--dark, #000000); --ink: var(--light, #14172b) var(--dark, #f3f4fb); --empty: var(--light, #f0f1f8) var(--dark, #171922); --line: var(--light, #ccd0e6) var(--dark, #363a4d);
   --blue: #2f49e8; --round: 22%;
 }
 html[data-tema] body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--line); opacity: .45; -webkit-mask: var(--motif); mask: var(--motif); }
@@ -768,7 +768,7 @@ html[data-tema] body::before { content: ""; position: fixed; inset: 0; z-index: 
 #arti-redeem form { padding-bottom: 14px; }
 #arti-redeem { margin-top: 14px; border-top: 1px solid var(--line); }
 .themes[hidden] { display: none; }
-#arti-foot { position: sticky; bottom: -22px; margin: 14px -22px -22px; padding: 12px 22px max(16px, env(safe-area-inset-bottom)); background: linear-gradient(#0000, var(--light, #fff) var(--dark, #1a1d29) 22%); }
+#arti-foot { position: sticky; bottom: -22px; margin: 14px -22px -22px; padding: 12px 22px max(16px, env(safe-area-inset-bottom)); background: linear-gradient(#0000, var(--light, #fff) var(--dark, #0f1117) 22%); }
 #arti-foot .wide-button { margin: 0; }
 #arti-foot button:disabled { background: var(--idle); color: var(--soft); opacity: 1; }
 #past-back { padding: 0; }

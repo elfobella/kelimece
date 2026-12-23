@@ -213,6 +213,7 @@
   function release() {
     clearTimeout(holdTimer);
     holding = '';
+    $('abc-slots').classList.remove('cheer', 'shake'); // kalırsa her tuşta kutular yeniden zıplar
     shown = -1;
     typed = '';
   }

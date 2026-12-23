@@ -192,7 +192,7 @@
     $('home-free').textContent = save.free?.guesses.length && !ended(save.free) ? 'Yarım oyunun var' : 'Bitince yenisi gelir';
     const abc = save.abc?.daily?.day === today() ? save.abc.daily : null;
     $('home-abc').textContent = !abc ? 'Her harfe bir kelime' : abc.done ? `Bugün ${abc.marks.filter((m) => m === 'right').length} harf bildin` : 'Turun yarım kaldı';
-    $('home-plus').textContent = save.plus ? 'Oyunların, temaların ve rekorların' : '6 ve 7 harf, Üç Can, geçmiş günler';
+    $('home-plus').textContent = save.plus && save.plusUntil ? `${new Date(save.plusUntil).toLocaleDateString('tr', { day: 'numeric', month: 'long', year: 'numeric' })} gününe kadar üyesin` : '6 ve 7 harf, Üç Can, geçmiş günler';
     tick();
   }
   addEventListener('kelimece:stats', () => { if (atHome()) drawHome(); });

@@ -30,6 +30,7 @@
   function apply() {
     const id = current();
     const root = document.documentElement;
+    root.classList.toggle('artili', !!save.plus); // üyenin ana sayfası farklı görünür
     const look = save.settings.look || '';
     if (look) root.dataset.theme = look;
     else delete root.dataset.theme;
@@ -59,6 +60,7 @@
     trying = null;
     Game.persist();
     apply();
+    dispatchEvent(new Event('kelimece:stats')); // ana sayfa yenilensin
     return true;
   }
   const demo = globalThis.KELIMECE_DEMO === true || /[?&]ornek\b/.test(location.search);
@@ -66,7 +68,7 @@
   const stopTrying = () => { trying = null; apply(); };
 
   apply();
-  setInterval(() => { if (lapse()) { apply(); dispatchEvent(new Event('kelimece:arti-bitti')); } }, 30e3);
+  setInterval(() => { if (lapse()) { apply(); dispatchEvent(new Event('kelimece:stats')); dispatchEvent(new Event('kelimece:arti-bitti')); } }, 30e3);
   addEventListener('kelimece:mode', apply); // çıkış yapılınca klasik temaya dönülür
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply);
   globalThis.KelimeceTema = { THEMES, demo, selling, current, pick, own, stopTrying };

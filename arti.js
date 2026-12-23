@@ -43,6 +43,14 @@ const gameCards = GAMES.map((g) => {
   return b;
 });
 $('arti-games').append(...gameCards);
+// Üyenin ana sayfasındaki kısayollar aynı sırada durur.
+const shortcuts = [...$('home-games').children];
+shortcuts.forEach((b, i) => b.addEventListener('click', () => {
+  b.blur();
+  if (GAMES[i].kind !== 'past') return launch(GAMES[i].kind);
+  open();
+  showPast();
+}));
 
 async function launch(kind, day) {
   while (Game.isBusy()) await new Promise((r) => setTimeout(r, 50));
@@ -136,6 +144,10 @@ function draw() {
     b.lastChild.textContent = half(kind) ? 'Devam et' : has ? best() || 'Oyna' : free(kind) ? 'Ücretsiz dene' : best() || 'Artı ile sınırsız';
   });
   for (const b of cards) b.setAttribute('aria-pressed', b.dataset.tema === Tema.current());
+  shortcuts.forEach((b, i) => {
+    const { kind } = GAMES[i];
+    b.lastChild.textContent = half(kind) ? 'Devam et' : kind === 'past' ? 'Gün seç' : kind === 'can' && save.stats.can ? `Rekorun ${save.stats.can.best}` : 'Oyna';
+  });
   $('my-themes').hidden = !has;
   $('arti-try').hidden = has;
   const offer = !has || save.plusUntil - Date.now() < SOON;
@@ -253,6 +265,7 @@ if (config && !demo) {
   addEventListener('kelimece:account', () => { if (!user()) checked = null; draw(); });
 }
 addEventListener('kelimece:mode', draw);
+addEventListener('kelimece:home', draw);
 addEventListener('kelimece:arti-bitti', () => { draw(); globalThis.KelimeceAccount?.sync(); });
 
 draw();

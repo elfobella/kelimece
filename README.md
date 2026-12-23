@@ -6,7 +6,7 @@ Türkçe kelime tahmin oyunu: beş harfli gizli kelimeyi altı denemede bul.
 - **Alfabe Turu:** 28 harf, 5 dakika; ipucundan o harfle başlayan kelimeyi bul, pas geç, tur dönünce ya da oklarla geri dönüp yeniden dene. Günün turu ve sınırsız antrenman.
 - Türkçe Q klavye; ekrandan ya da fiziksel klavyeden. I/İ ayrımı doğru çalışır.
 - Telefona uygun klavye: harfler dokunulduğu anda yazılır, tuş aralarında ölü bölge yoktur, **Tahmin et** en altta geniş bir düğmedir, Sil basılı tutulunca satırı temizler.
-- Zor mod, yüksek karşıtlık (renk körlüğü), açık/koyu tema, istatistik ve seri, emojili sonuç kopyalama.
+- Zor mod, yüksek karşıtlık (renk körlüğü), açık/koyu görünüm (otomatik ya da elle), istatistik ve seri, emojili sonuç kopyalama.
 - Yarım kalan oyun tarayıcıda saklanır.
 - Sıralama: bugün, bu hafta ve genel; günün kelimesinden 1 ile 6 arası puan.
 - Puan ve başarımlar: her oyun XP kazandırır; seviye ve unvanlar, basamaklı 17 başarım, seri ve seri kalkanı.

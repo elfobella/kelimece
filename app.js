@@ -27,6 +27,8 @@
     name: '',      // sıralamada görünen ad
     plus: false,   // Kelimece Artı (tema.js); hak sunucudan doğrulanır
     plusUntil: null, // üyeliğin bittiği an
+    admin: false,  // yönetici hesabı; Artı'yı kendine açıp kapatabilir (arti.js)
+    adminPlus: null, // yöneticinin seçimi: true | false, null: gerçek üyelik
     uid: null,     // giriş yapıldıysa bu kaydın sahibi
     guestId: KelimeceSync.resultId('guest'), // misafir kaydı hesaba yalnızca bir kez eklensin diye
     pending: [],   // hesaba henüz işlenmemiş sonuçlar
@@ -192,7 +194,7 @@
     $('home-free').textContent = save.free?.guesses.length && !ended(save.free) ? 'Yarım oyunun var' : 'Bitince yenisi gelir';
     const abc = save.abc?.daily?.day === today() ? save.abc.daily : null;
     $('home-abc').textContent = !abc ? 'Her harfe bir kelime' : abc.done ? `Bugün ${abc.marks.filter((m) => m === 'right').length} harf bildin` : 'Turun yarım kaldı';
-    $('home-plus').textContent = save.plus ? 'Oyunların, temaların ve rekorların' : '6 ve 7 harf, Üç Can, geçmiş günler';
+    $('home-plus').textContent = save.plus && save.adminPlus ? 'Yönetici olarak açtın' : save.plus && save.plusUntil ? `${new Date(save.plusUntil).toLocaleDateString('tr', { day: 'numeric', month: 'long', year: 'numeric' })} gününe kadar üyesin` : '6 ve 7 harf, Üç Can, geçmiş günler';
     tick();
   }
   addEventListener('kelimece:stats', () => { if (atHome()) drawHome(); });
@@ -654,7 +656,7 @@
     // Cihazdaki kaydı yeni bir misafir için temizler; ayarlar kalır.
     reset() {
       Object.assign(save, {
-        uid: null, name: '', plus: false, plusUntil: null, plusEnded: false, guestId: KelimeceSync.resultId('guest'), pending: [], daily: null, free: null, abc: null, long: null, recent: [],
+        uid: null, name: '', plus: false, plusUntil: null, plusEnded: false, admin: false, adminPlus: null, guestId: KelimeceSync.resultId('guest'), pending: [], daily: null, free: null, abc: null, long: null, recent: [],
         stats: { daily: K.emptyStats(), free: K.emptyStats() },
       });
       start(save.mode, null, true);

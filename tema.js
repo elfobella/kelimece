@@ -17,15 +17,30 @@
   const chosen = () => (save.plus && THEMES.some(([id]) => id === save.settings.theme) ? save.settings.theme : 'klasik');
   const current = () => trying ?? chosen();
 
+  // Açık/koyu seçimi herkese açık; boşsa telefonun ayarı geçerli. Sayfa başındaki satır ilk çizimden önce uygular.
+  const looks = document.querySelectorAll('[data-look]');
+  for (const b of looks) {
+    b.addEventListener('click', () => {
+      save.settings.look = b.dataset.look;
+      Game.persist();
+      apply();
+    });
+  }
+
   function apply() {
     const id = current();
     const root = document.documentElement;
+    root.classList.toggle('artili', !!save.plus); // üyenin ana sayfası farklı görünür
+    const look = save.settings.look || '';
+    if (look) root.dataset.theme = look;
+    else delete root.dataset.theme;
+    for (const b of looks) b.setAttribute('aria-pressed', b.dataset.look === look);
     if (id === 'klasik') delete root.dataset.tema;
     else root.dataset.tema = id;
     for (const m of document.querySelectorAll('meta[name=theme-color]')) {
       m.dataset.klasik ??= m.content;
       // Tarayıcı çubuğu sayfanın zeminiyle aynı renkte olsun.
-      m.content = id === 'klasik' ? m.dataset.klasik : getComputedStyle(document.body).backgroundColor;
+      m.content = id === 'klasik' && !look ? m.dataset.klasik : getComputedStyle(document.body).backgroundColor;
     }
   }
   function pick(id) {
@@ -45,6 +60,7 @@
     trying = null;
     Game.persist();
     apply();
+    dispatchEvent(new Event('kelimece:stats')); // ana sayfa yenilensin
     return true;
   }
   const demo = globalThis.KELIMECE_DEMO === true || /[?&]ornek\b/.test(location.search);
@@ -52,7 +68,7 @@
   const stopTrying = () => { trying = null; apply(); };
 
   apply();
-  setInterval(() => { if (lapse()) { apply(); dispatchEvent(new Event('kelimece:arti-bitti')); } }, 30e3);
+  setInterval(() => { if (lapse()) { apply(); dispatchEvent(new Event('kelimece:stats')); dispatchEvent(new Event('kelimece:arti-bitti')); } }, 30e3);
   addEventListener('kelimece:mode', apply); // çıkış yapılınca klasik temaya dönülür
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply);
   globalThis.KelimeceTema = { THEMES, demo, selling, current, pick, own, stopTrying };

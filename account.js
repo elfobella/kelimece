@@ -97,15 +97,16 @@ if (config) {
   let written = '';
   async function publish(user, record) {
     if (!record.name) return;
-    const row = Sync.standing(record, Game.today());
+    const row = { ...Sync.standing(record, Game.today()), ...(save.plus && { plus: true }) };
     const key = user.uid + JSON.stringify(row);
     if (key === written) return;
     try {
       await fb.setDoc(playerOf(user), row);
     } catch (e) {
-      // Konsoldaki kurallar henüz seviye alanını tanımıyorsa puan yine de yazılsın.
+      // Artı hakkı geri alındıysa ya da kurallar eskiyse puan yine de yazılsın.
       if (e.code !== 'permission-denied') throw e;
-      const { lv, ...rest } = row;
+      const { plus, ...rest } = row;
+      if (!plus) throw e;
       await fb.setDoc(playerOf(user), rest);
     }
     written = key;
@@ -224,6 +225,7 @@ if (config) {
     say('');
     $('delete-password-row').hidden = !usesPassword();
     $('delete-password').required = usesPassword();
+    $('delete-plus').hidden = !save.plus;
     $('delete-form').hidden = false;
     $('delete-form').scrollIntoView({ block: 'nearest' });
   });
@@ -242,6 +244,7 @@ if (config) {
       await fb.deleteDoc(playerOf(user));
       await globalThis.KelimeceLeague?.forget(user);
       await fb.deleteDoc(recordOf(user));
+      if (save.plus) await fb.deleteDoc(fb.doc(db, 'plus', user.uid));
       await fb.deleteUser(user);
     });
     deleting = false;
@@ -259,7 +262,7 @@ if (config) {
     if (!name) { await fb.deleteDoc(playerOf(user)); written = ''; }
     await sync();
   }
-  globalThis.KelimeceAccount = { open, setName, user: () => auth?.currentUser ?? null };
+  globalThis.KelimeceAccount = { open, setName, sync: syncQuietly, user: () => auth?.currentUser ?? null };
 
   addEventListener('kelimece:progress', syncQuietly);
   addEventListener('online', () => load().then(syncQuietly, () => {}));

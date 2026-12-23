@@ -32,7 +32,7 @@
   function hardModeError(guess, guesses, answer) {
     for (const prev of guesses) {
       const marks = score(prev, answer);
-      for (let i = 0; i < LENGTH; i++) {
+      for (let i = 0; i < guess.length; i++) {
         if (marks[i] === 'correct' && guess[i] !== prev[i]) {
           return `Zor mod: ${i + 1}. harf ${upper(prev[i])} olmalı`;
         }

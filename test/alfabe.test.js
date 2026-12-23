@@ -99,3 +99,29 @@ test('alfabe oynamamış kayıt değişmeden kalır', () => {
   const cloud = S.merge(null, { uid: null, guestId: 'g', pending: [], daily: null, stats: S.blank().stats }, 1, answerOf);
   assert.ok(!('abc' in cloud.stats));
 });
+
+test('kombo: doğrular sayılır, pas bozmaz, yanlış sıfırlar', () => {
+  const r = A.round('free', A.freeWords());
+  for (const m of ['right', 'right', 'pass', 'right', 'wrong', 'right']) A.mark(r, m);
+  assert.equal(r.combo, 1);
+  assert.equal(r.top, 3);
+});
+
+test('Üç Can: üç yanlışta biter, pas can götürür, alfabe bitince sürer', () => {
+  const r = A.round('can', A.freeWords());
+  A.mark(r, 'pass');
+  assert.equal(r.marks[0], 'wrong');
+  assert.equal(r.lives, 2);
+  for (let i = 1; i < 28; i++) A.mark(r, 'right');
+  assert.equal(A.lapped(r), true);
+  A.lap(r, A.freeWords());
+  assert.equal(A.score(r), 27);
+  assert.equal(r.done, false);
+  A.mark(r, 'right');
+  assert.equal(A.score(r), 28);
+  A.mark(r, 'wrong');
+  A.mark(r, 'wrong');
+  assert.equal(r.done, true);
+  assert.equal(A.lapped(r), false);
+  assert.match(A.shareText(r), /28 harf/);
+});

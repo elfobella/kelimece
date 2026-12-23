@@ -3,6 +3,8 @@
   const WORDS = KELIMECE_WORDS;
   const VALID = new Set([...WORDS.answers, ...WORDS.guesses]);
   const ROWS = ['qwertyuıopğü', 'asdfghjklşi', 'zxcvbnmöç'];
+  const answerOf = (day) => K.dailyAnswer(day, WORDS.answers);
+  const dateOf = (day) => new Date(2026, 11, 22 + day).toLocaleDateString('tr', { day: 'numeric', month: 'long' });
   const FOREIGN = new Set('qwx'); // Q klavyede yerleri var ama hiçbir kelimede geçmezler
   const LETTERS = new Set(ROWS.join(''));
   const PRAISE = ['İnanılmaz!', 'Muhteşem!', 'Harika!', 'Çok iyi!', 'Güzel!', 'Ucu ucuna!'];
@@ -23,6 +25,7 @@
     settings: { hard: false, contrast: false },
     seenHelp: false,
     name: '',      // sıralamada görünen ad
+    plus: false,   // Kelimece Artı (tema.js); hak sunucudan doğrulanır
     uid: null,     // giriş yapıldıysa bu kaydın sahibi
     guestId: KelimeceSync.resultId('guest'), // misafir kaydı hesaba yalnızca bir kez eklensin diye
     pending: [],   // hesaba henüz işlenmemiş sonuçlar
@@ -34,11 +37,15 @@
     try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* bkz. yukarısı */ }
   };
 
-  let mode;          // 'daily' | 'free' | 'abc' (alfabe-ui.js) | 'gift' (kampanya; cihaza kaydedilmez)
-  let game;          // save.daily, save.free ya da kampanya oyunu
+  let mode;          // 'daily' | 'free' | 'abc' (alfabe-ui.js) | 'gift' (kampanya) | 'plus' (Artı oyunları)
+  let game;          // save.daily, save.free, kampanya ya da Artı oyunu
   let typed = '';
   let busy = false;  // kutular dönerken yeni tahmin gönderilemez ama harf yazılabilir
   const today = () => K.dayIndex(new Date());
+  const ses = globalThis.KelimeceSes;
+  const size = () => game?.length ?? K.LENGTH; // Artı'da 6 ve 7 harfli kelimeler de var
+  const LISTS = { 5: VALID };
+  const COUNT = { 5: 'Beş', 6: 'Altı', 7: 'Yedi' };
   // Kampanyada cevap bilinmez: renkler sunucudan gelir.
   const marksOf = (i) => game.marks?.[i] ?? K.score(game.guesses[i], game.answer);
   const won = () => !!game.guesses.length && marksOf(game.guesses.length - 1).every((m) => m === 'correct');
@@ -54,15 +61,48 @@
     save.free = { answer, guesses: [], hard: false };
   }
 
-  function start(next, gift) {
+  // Uzun kelime listesi ilk kez gerekince indirilir.
+  async function loadLong(n) {
+    if (LISTS[n]) return;
+    const src = { 6: 'words/alti.js', 7: 'words/yedi.js' }[n];
+    if (!globalThis.KELIMECE_LONG?.[n]) {
+      await new Promise((done, fail) => {
+        const s = Object.assign(document.createElement('script'), { src, onload: done, onerror: () => { s.remove(); fail(new Error(src)); } });
+        document.head.append(s);
+      });
+    }
+    const { answers, guesses } = globalThis.KELIMECE_LONG[n];
+    LISTS[n] = new Set([...answers, ...guesses]);
+  }
+
+  // Artı oyunu açar: kind 6 | 7 | 'past'. Yarım kalan uzun kelime kaldığı yerden sürer.
+  async function startPlus(kind, day) {
+    const long = (save.long ??= { recent: [] });
+    if (kind !== 'past') {
+      await loadLong(kind);
+      if (!long[kind] || ended(long[kind])) {
+        const { answers } = globalThis.KELIMECE_LONG[kind];
+        const pool = answers.filter((w) => !long.recent.includes(w));
+        const answer = pool[Math.floor(Math.random() * pool.length)];
+        long.recent = [...long.recent, answer].slice(-500);
+        long[kind] = { kind: `l${kind}`, length: kind, answer, guesses: [], hard: false };
+      }
+    } else if (long.past?.day !== day || ended(long.past)) {
+      long.past = { kind: 'past', day, answer: answerOf(day), guesses: [], hard: false };
+    }
+    start('plus', long[kind]);
+  }
+  const ended = (g) => g.guesses.length === K.TRIES || g.guesses.at(-1) === g.answer;
+
+  function start(next, given) {
     mode = next;
-    if (mode !== 'gift') save.mode = mode;
+    if (mode !== 'gift' && mode !== 'plus') save.mode = mode;
     if (mode === 'daily' && save.daily?.day !== today()) {
       const day = today();
       save.daily = { day, answer: K.dailyAnswer(day, WORDS.answers), guesses: [], hard: false };
     }
     if (mode === 'free' && !save.free) newFree();
-    game = mode === 'gift' ? gift : mode === 'abc' ? { answer: '', guesses: [] } : save[mode];
+    game = mode === 'gift' || mode === 'plus' ? given : mode === 'abc' ? { answer: '', guesses: [] } : save[mode];
     typed = '';
     persist();
     draw();
@@ -83,7 +123,7 @@
   const line = (word = '', marks = []) => {
     const l = document.createElement('div');
     l.className = 'line';
-    for (let i = 0; i < K.LENGTH; i++) {
+    for (let i = 0; i < size(); i++) {
       const t = tile(word[i], marks[i]);
       t.style.setProperty('--i', i);
       l.append(t);
@@ -102,7 +142,9 @@
     const rows = game.guesses.map((g, i) => line(g, marksOf(i)));
     if (rows.length < K.TRIES) rows.push(over() ? line() : activeLine());
     while (rows.length < K.TRIES) rows.push(line());
+    $('board').style.setProperty('--n', size());
     $('board').replaceChildren(...rows);
+    $('open-plus').setAttribute('aria-pressed', mode === 'plus');
     for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === mode);
     paintKeys();
     paintSubmit();
@@ -130,9 +172,9 @@
 
   // Gönder düğmesi ne beklediğini kendisi söyler.
   function paintSubmit() {
-    const left = K.LENGTH - typed.length;
-    const known = VALID.has(typed);
-    $('submit').textContent = left ? (typed ? `${left} harf daha` : 'Beş harf yaz') : known ? 'Tahmin et' : 'Listemizde yok';
+    const left = size() - typed.length;
+    const known = LISTS[size()].has(typed);
+    $('submit').textContent = left ? (typed ? `${left} harf daha` : `${COUNT[size()]} harf yaz`) : known ? 'Tahmin et' : 'Listemizde yok';
     $('submit').classList.toggle('ready', !left && known);
   }
 
@@ -143,7 +185,7 @@
     $('keyboard').inert = done;
     if (!done) return;
     $('share').hidden = mode === 'gift' && !won();
-    $('result-xp').hidden = mode === 'gift';
+    $('result-xp').hidden = mode === 'gift' || mode === 'plus';
     $('gain').textContent = game.gain ? `+${game.gain} XP` : '';
     if (mode === 'gift') {
       const { title, word, note } = game.result(won());
@@ -163,13 +205,14 @@
     $('result-text').textContent = won() ? `${PRAISE[game.guesses.length - 1]} ${game.guesses.length}. denemede bildin` : 'Bu sefer olmadı, cevap şuydu';
     $('result-word').replaceChildren(word);
     if (daily) $('result-note').innerHTML = 'Yeni kelimeye <time id="countdown"></time>';
-    else $('result-note').textContent = 'Anlamı için kelimeye dokun';
-    $('again').textContent = daily ? 'Sınırsız oyna' : 'Yeni kelime';
+    else $('result-note').textContent = game.kind === 'past' ? `${dateOf(game.day)} gününün kelimesi` : 'Anlamı için kelimeye dokun';
+    $('again').textContent = daily ? 'Sınırsız oyna' : mode === 'free' ? 'Yeni kelime' : globalThis.KelimeceArti?.again(game) ?? 'Yeni kelime';
     tick();
   }
 
   let toastTimer;
   function toast(text, ms = 1800) {
+    ([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body).append($('toast')); // pencerenin arkasında kalmasın
     $('toast').textContent = text;
     $('toast').classList.add('on');
     clearTimeout(toastTimer);
@@ -190,8 +233,9 @@
     if (FOREIGN.has(key)) return toast(`Kelimelerde ${K.upper(key)} harfi yok`);
     if (key === 'clear') typed = '';
     else if (key === 'back') typed = typed.slice(0, -1);
-    else if (typed.length < K.LENGTH) typed += key;
+    else if (typed.length < size()) typed += key;
     else return;
+    ses(key.length === 1 ? 'key' : 'back');
     const row = $('board').children[game.guesses.length];
     row.replaceWith(activeLine());
     if (key.length === 1) $('board').children[game.guesses.length].children[typed.length - 1].classList.add('pop');
@@ -199,6 +243,7 @@
   }
 
   function reject(message) {
+    ses('wrong');
     toast(message);
     animate($('board').children[game.guesses.length], 'shake');
   }
@@ -206,8 +251,8 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   async function submit() {
-    if (typed.length < K.LENGTH) return reject('Harf eksik');
-    if (!VALID.has(typed)) return reject('Bu kelime listemizde yok');
+    if (typed.length < size()) return reject('Harf eksik');
+    if (!LISTS[size()].has(typed)) return reject('Bu kelime listemizde yok');
     if (game.guesses.includes(typed)) return reject('Bunu zaten denedin');
     if (game.gift) return submitGift();
     if (save.settings.hard) {
@@ -223,9 +268,10 @@
     typed = '';
     paintSubmit();
     if (over()) {
-      const day = mode === 'daily' ? game.day : null;
-      const tags = Progress.tagsOf({ mode, guesses: game.guesses, marks: game.guesses.map((g, i) => marksOf(i)), hard: game.hard, hour: new Date().getHours() });
-      const result = { id: KelimeceSync.resultId(mode, day), mode, won: won(), tries: game.guesses.length, day, tags };
+      const day = game.day ?? null;
+      const kind = mode === 'plus' ? game.kind : mode;
+      const tags = mode === 'plus' ? [] : Progress.tagsOf({ mode, guesses: game.guesses, marks: game.guesses.map((g, i) => marksOf(i)), hard: game.hard, hour: new Date().getHours() });
+      const result = { id: KelimeceSync.resultId(kind, day), mode: kind, won: won(), tries: game.guesses.length, day, tags };
       award = record(result);
       game.gain = award.xp; // sayfa yenilenince de görünsün
     }
@@ -275,9 +321,9 @@
       marks.forEach((m, i) => {
         const t = row.children[i];
         setTimeout(() => t.classList.add('flip'), i * 160);
-        setTimeout(() => t.classList.add(m), i * 160 + 200);
+        setTimeout(() => { t.classList.add(m); ses(m); }, i * 160 + 200);
       });
-      await wait(4 * 160 + 420);
+      await wait((marks.length - 1) * 160 + 420);
     }
     busy = false;
     draw();
@@ -288,7 +334,8 @@
     if (won()) {
       $('board').children[game.guesses.length - 1].classList.add('hop');
       petals();
-    }
+      ses('win');
+    } else ses('lose');
   }
 
   // Kazanınca lale yaprakları dökülür.
@@ -341,7 +388,7 @@
   }
 
   const share = () => send(K.shareText({
-      title: mode === 'daily' ? `#${game.day + 1}` : mode === 'gift' ? 'Hediyeli kelime' : 'Sınırsız',
+      title: mode === 'daily' ? `#${game.day + 1}` : mode === 'gift' ? 'Hediyeli kelime' : mode === 'free' ? 'Sınırsız' : game.kind === 'past' ? `#${game.day + 1}` : `${size()} harf`,
       guesses: game.guesses,
       answer: mode === 'gift' ? game.guesses.at(-1) : game.answer,
       hard: game.hard,
@@ -461,6 +508,7 @@
     e.currentTarget.blur();
     if (mode === 'abc') return;
     if (mode === 'gift') game.after();
+    else if (mode === 'plus') globalThis.KelimeceArti.next(game);
     else if (mode === 'free') nextFree();
     else start('free');
   });
@@ -470,7 +518,10 @@
   for (const d of document.querySelectorAll('dialog')) {
     d.addEventListener('click', (e) => { if (e.target === d && outside(d, e)) d.close(); });
     // Odak açan düğmeye döner; bırakılmazsa Enter pencereyi yeniden açar.
-    d.addEventListener('close', () => document.activeElement?.blur());
+    d.addEventListener('close', () => {
+      document.activeElement?.blur();
+      if (d.contains($('toast'))) document.body.append($('toast'));
+    });
   }
   const outside = (d, e) => {
     const r = d.getBoundingClientRect();
@@ -480,6 +531,12 @@
   const applyContrast = () => { document.documentElement.dataset.contrast = save.settings.contrast ? 'on' : 'off'; };
   $('set-hard').checked = save.settings.hard;
   $('set-contrast').checked = save.settings.contrast;
+  $('set-sound').checked = ses.on = save.settings.sound !== false;
+  $('set-sound').addEventListener('change', (e) => {
+    ses.on = save.settings.sound = e.target.checked;
+    ses('right', 3); // açılınca örnek
+    persist();
+  });
   $('set-hard').addEventListener('change', (e) => {
     if (e.target.checked && game.guesses.length && !over()) {
       e.target.checked = false;
@@ -512,10 +569,10 @@
   addEventListener('resize', layout);
 
   /* ---------- Diğer dosyaların kullandıkları ---------- */
-  const answerOf = (day) => K.dailyAnswer(day, WORDS.answers);
   globalThis.KelimeceGame = {
     KEY, save, today, answerOf, toast, petals, start, layout, persist, statsHtml, record, send, olay, animate, tick,
     say: (text) => { if (!$('toast').classList.contains('on')) $('toast').textContent = text; }, // yalnızca ekran okuyucuya
+    startPlus, dateOf, ended,
     abcPress: () => {}, // alfabe-ui.js doldurur
     mode: () => mode,
     isBusy: () => busy,
@@ -537,7 +594,7 @@
     // Cihazdaki kaydı yeni bir misafir için temizler; ayarlar kalır.
     reset() {
       Object.assign(save, {
-        uid: null, name: '', guestId: KelimeceSync.resultId('guest'), pending: [], daily: null, free: null, abc: null, recent: [],
+        uid: null, name: '', plus: false, guestId: KelimeceSync.resultId('guest'), pending: [], daily: null, free: null, abc: null, long: null, recent: [],
         stats: { daily: K.emptyStats(), free: K.emptyStats() },
       });
       start(save.mode);

@@ -12,6 +12,8 @@ Türkçe kelime tahmin oyunu: beş harfli gizli kelimeyi altı denemede bul.
 - Puan ve başarımlar: her oyun XP kazandırır; seviye ve unvanlar, basamaklı 17 başarım, seri ve seri kalkanı.
 - Süreli kampanya: gizli kelimeyi ilk bilen üç kişiye hediye. Örnek verilerle önizleme: adresin sonuna `?ornek` ekle.
 - Anonim ölçüm: ziyaret, mod, bitirme, dönüş ve kaynak sayıları; yalnızca günlük toplamlar tutulur, Ayarlar'dan kapatılabilir. Önizleme: `yonetim.html?ornek`.
+- Kelimece Artı: tek seferlik ücretli paket. 6 ve 7 harfli kelimeler, Üç Can (bitmeyen alfabe), geçmiş günler, sınırsız Alfabe antrenmanı, temalar ve sıralama rozeti. Her oyun bir kez ücretsiz denenir. Artı oyunları XP vermez; sıralama ve hediyede avantaj yoktur. Satış `arti-ayar.js` ile açılır; o zamana kadar antrenman herkese sınırsızdır.
+- Alfabe Turu'nda kombo, oyun sesleri (Ayarlar'dan kapanır), dokununca açıklanan başarımlar.
 - İsteğe bağlı üyelik: Google ya da e-posta ile giriş; istatistikler ve günün oyunu cihazlar arasında eşitlenir.
 
 ## Çalıştırma
@@ -36,6 +38,9 @@ Testler: `npm test`
 | `olcum.js`, `olcum-gonder.js` | Anonim sayaçların kuralları ve gönderimi. Yeni sayaç `firestore.rules`'a da eklenir |
 | `nasil-oynanir.html`, `gizlilik.html`, `sayfa.css` | Arama motorlarının da okuduğu sayfalar |
 | `manifest.webmanifest`, `sitemap.xml`, `img/` | Ana ekrana ekleme, site haritası, simge ve paylaşım görseli |
+| `arti.js`, `tema.js`, `arti-ayar.js` | Kelimece Artı: kod kullanma, temalar, satış bağlantısı ve fiyat |
+| `ses.js` | Tarayıcıda üretilen oyun sesleri |
+| `words/alti.js`, `words/yedi.js` | 6 ve 7 harfli kelimeler, yalnızca gerekince yüklenir |
 | `cloud.js` | Firebase bağlantısı |
 | `firebase-config.js`, `firestore.rules` | Firebase ayarı ve veri erişim kuralları |
 | `words/tr.js` | `answers` (cevap havuzu) ve `guesses` (kabul edilen diğer kelimeler) |
@@ -64,6 +69,16 @@ Günün kelimesi `answers` sırasına göre gelir. Yeni cevapları **sona** ekle
 Gizli kelime tarayıcıya gönderilmez. Tahmin önce sunucuya yazılır, renkleri ancak ondan sonra okunabilir; altı hakkı, süreyi ve kazanma anını `firestore.rules` denetler. Birden fazla hesap açan birini tamamen engellemez, hediyeyi vermeden önce kazananları kontrol et.
 
 Sıralama puanları oyuncunun tarayıcısından gelir ve yalnızca üst sınırları denetlenir; hediye sıralamaya bağlanmamalı.
+
+## Kelimece Artı
+
+Sunucu olmadığı için ödeme dışarıda alınır, hak tek kullanımlık kodla açılır:
+
+1. `firestore.rules` yayımlanır. Yönetim sayfasının **Artı** sekmesinden kod üretilir.
+2. Ödeme sayfası açılınca `arti-ayar.js` içindeki `link` ve `price` doldurulur; satış o zaman açılır ve ücretsiz antrenman günde bire iner.
+3. Alıcıya kod ya da `?arti=KOD` bağlantısı gönderilir. İadede aynı sekmeden hak geri alınır.
+
+Kodun tek kez ve tek hesapta kullanılmasını, sıralama rozetini `firestore.rules` denetler. Oyunlar ve temalar tarayıcıda çalıştığı için teknik bilgisi olan biri kendi cihazında ücretsiz açabilir.
 
 ## Kelime kaynakları
 

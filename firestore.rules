@@ -30,7 +30,7 @@ service cloud.firestore {
       allow read: if true;
       allow delete: if admin() || (signedIn() && request.auth.uid == uid);
       allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'lv', 'all', 'd', 'w'])
+        && request.resource.data.keys().hasOnly(['name', 'lv', 'all', 'd', 'w', 'plus'])
         && validName(request.resource.data.name)
         && request.resource.data.get('lv', 1) is int
         && request.resource.data.get('lv', 1) >= 1
@@ -40,7 +40,32 @@ service cloud.firestore {
         && request.resource.data.all <= 6 * (day() + 2)
         && points(request.resource.data.d, 6)
         && request.resource.data.d.keys().hasOnly(dayKeys())
-        && points(request.resource.data.w, 42);
+        && points(request.resource.data.w, 42)
+        && (!('plus' in request.resource.data) || (request.resource.data.plus == true
+          && exists(/databases/$(database)/documents/plus/$(uid))));
+    }
+
+    // Kelimece Artı kodları. Yönetici oluşturur; oyuncu kodları göremez, bildiği kodu bir kez
+    // kendi hesabına işler. Kod ile hak (plus) aynı istekte yazılmak zorundadır.
+    match /codes/{code} {
+      allow read, delete: if admin();
+      allow create: if admin() && request.resource.data.keys().hasOnly(['made', 'note']) && code.matches('^[A-Z0-9]{12}$');
+      allow update: if signedIn()
+        && !('by' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['by', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time
+        && !exists(/databases/$(database)/documents/plus/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/plus/$(request.auth.uid)).data.code == code;
+    }
+    match /plus/{uid} {
+      function code() { return /databases/$(database)/documents/codes/$(request.resource.data.code); }
+      allow get, delete: if admin() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code', 'at'])
+        && request.resource.data.at == request.time
+        && !('by' in get(code()).data)
+        && getAfter(code()).data.by == uid;
     }
 
     // Kampanya kelimesi tarayıcıya hiç gönderilmez. Oyuncu tahminini attempts'a yazar;
@@ -162,7 +187,7 @@ service cloud.firestore {
       allow create: if soon(day) && fits(request.resource.data, {});
       allow update: if soon(day) && fits(request.resource.data, resource.data);
       function fits(n, o) {
-        return n.keys().hasOnly(['sec', 'any', 'u_free', 'u_abcf', 'daily_s', 'daily_e', 'free_s', 'free_e', 'abcd_s', 'abcd_e', 'abcf_s', 'abcf_e', 'gift_s', 'gift_e', 'daily_w', 'free_w', 'gift_w', 'abcd_k', 'abcf_k', 't1', 't2', 't3', 't4', 't5', 't6', 'hard', 'share', 'profile', 'league', 'signup'])
+        return n.keys().hasOnly(['sec', 'any', 'u_free', 'u_abcf', 'daily_s', 'daily_e', 'free_s', 'free_e', 'abcd_s', 'abcd_e', 'abcf_s', 'abcf_e', 'gift_s', 'gift_e', 'plus_s', 'plus_e', 'daily_w', 'free_w', 'gift_w', 'abcd_k', 'abcf_k', 't1', 't2', 't3', 't4', 't5', 't6', 'hard', 'share', 'profile', 'league', 'signup', 'arti', 'satinal'])
           && n.get('sec', 0) - o.get('sec', 0) >= 0 && n.get('sec', 0) <= o.get('sec', 0) + 7200
           && n.get('any', 0) - o.get('any', 0) in [0, 1]
           && n.get('u_free', 0) - o.get('u_free', 0) in [0, 1]
@@ -192,7 +217,11 @@ service cloud.firestore {
           && n.get('share', 0) - o.get('share', 0) >= 0 && n.get('share', 0) <= o.get('share', 0) + 50
           && n.get('profile', 0) - o.get('profile', 0) >= 0 && n.get('profile', 0) <= o.get('profile', 0) + 50
           && n.get('league', 0) - o.get('league', 0) >= 0 && n.get('league', 0) <= o.get('league', 0) + 50
-          && n.get('signup', 0) - o.get('signup', 0) >= 0 && n.get('signup', 0) <= o.get('signup', 0) + 5;
+          && n.get('signup', 0) - o.get('signup', 0) >= 0 && n.get('signup', 0) <= o.get('signup', 0) + 5
+          && n.get('arti', 0) - o.get('arti', 0) >= 0 && n.get('arti', 0) <= o.get('arti', 0) + 50
+          && n.get('satinal', 0) - o.get('satinal', 0) >= 0 && n.get('satinal', 0) <= o.get('satinal', 0) + 50
+          && n.get('plus_s', 0) - o.get('plus_s', 0) >= 0 && n.get('plus_s', 0) <= o.get('plus_s', 0) + 50
+          && n.get('plus_e', 0) - o.get('plus_e', 0) >= 0 && n.get('plus_e', 0) <= o.get('plus_e', 0) + 50;
       }
     }
   }

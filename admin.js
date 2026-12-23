@@ -54,7 +54,7 @@ async function start() {
   begin.setMinutes(60, 0, 0);
   $('start').value = local(begin);
   $('end').value = local(new Date(+begin + 864e5));
-  await Promise.all([list(), showAnalysis(live(fb, db))]);
+  await Promise.all([list(), listCodes(), showAnalysis(live(fb, db))]);
 }
 
 $('random').addEventListener('click', () => { $('word').value = WORDS.answers[Math.floor(Math.random() * WORDS.answers.length)]; });
@@ -138,6 +138,91 @@ async function card(d) {
     await list();
   });
   return box;
+}
+
+/* ---------- Kelimece Artı kodları ---------- */
+const ALPHABET = 'ABCDEFGHJKMNPRSTUVYZ23456789'; // birbirine benzeyen karakterler yok
+const newCode = () => {
+  let code = '';
+  while (code.length < 12) {
+    const [n] = crypto.getRandomValues(new Uint8Array(1));
+    if (n < 252) code += ALPHABET[n % 28]; // 252 = 9 × 28: her harf eşit olasılıkla
+  }
+  return code;
+};
+const pretty = (code) => code.match(/.{4}/g).join('-');
+const activation = (code) => `https://elfobella.github.io/kelimece/?arti=${pretty(code)}`;
+const tell = (text) => { $('code-message').textContent = text; };
+const copy = async (text, done) => {
+  try { await navigator.clipboard.writeText(text); tell(done); } catch { tell(text); }
+};
+let free = [];
+
+$('codes-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('code-make').disabled = true;
+  try {
+    const batch = fb.writeBatch(db);
+    const count = Math.min(50, Math.max(1, Math.round(+$('code-count').value)));
+    for (let i = 0; i < count; i++) batch.set(fb.doc(db, 'codes', newCode()), { made: fb.serverTimestamp(), note: $('code-note').value.trim() });
+    await batch.commit();
+    tell(`${count} kod hazır.`);
+    await listCodes();
+  } catch (err) {
+    console.error(err);
+    tell(err.code === 'permission-denied' ? 'Kod oluşturmak için yeni Firestore kurallarının yayımlanması gerekiyor.' : 'Kod oluşturulamadı. Bağlantını kontrol edip yeniden dene.');
+  } finally { $('code-make').disabled = false; }
+});
+$('code-copy').addEventListener('click', () => copy(free.map(pretty).join('\n'), `${free.length} kod kopyalandı.`));
+
+async function listCodes() {
+  let found;
+  try {
+    found = await fb.getDocs(fb.query(fb.collection(db, 'codes'), fb.orderBy('made', 'desc'), fb.limit(200)));
+  } catch (err) { // yeni kurallar yayımlanmadan da diğer bölümler açılsın
+    return tell(err.code === 'permission-denied' ? 'Bu bölüm için yeni Firestore kurallarının yayımlanması gerekiyor.' : 'Kodlar yüklenemedi.');
+  }
+  free = found.docs.filter((d) => !d.data().by).map((d) => d.id);
+  $('code-copy').hidden = !free.length;
+  $('codes').replaceChildren(...found.docs.map(codeRow));
+  if (found.empty) $('codes').textContent = 'Henüz kod yok.';
+}
+
+function codeRow(d) {
+  const v = d.data();
+  const row = document.createElement('div');
+  row.className = 'code';
+  const text = document.createElement('span');
+  const name = document.createElement('b');
+  const small = document.createElement('small');
+  name.textContent = pretty(d.id);
+  small.textContent = [v.by ? `Kullanıldı, ${date(v.at.toMillis())}` : 'Boşta', v.note].filter(Boolean).join(' · ');
+  text.append(name, small);
+  row.append(text);
+  if (!v.by) {
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.textContent = 'Bağlantıyı kopyala';
+    link.addEventListener('click', () => copy(activation(d.id), 'Bağlantı kopyalandı. Yalnızca alıcıya gönder.'));
+    row.append(link);
+  }
+  const drop = document.createElement('button');
+  drop.type = 'button';
+  drop.className = 'danger';
+  drop.textContent = v.by ? 'Hakkı geri al' : 'Sil';
+  let sure = false;
+  drop.addEventListener('click', async () => {
+    if (!sure) { sure = true; drop.textContent = 'Emin misin?'; return; }
+    drop.disabled = true;
+    try {
+      if (v.by) await fb.deleteDoc(fb.doc(db, 'plus', v.by)); // iade
+      await fb.deleteDoc(d.ref);
+      tell(v.by ? 'Hak geri alındı.' : 'Kod silindi.');
+    } catch { tell('İşlem tamamlanamadı. Yeniden dene.'); }
+    await listCodes();
+  });
+  row.append(drop);
+  return row;
 }
 
 start().catch((e) => { console.error(e); $('gate').textContent = 'Bağlantı kurulamadı. Sayfayı yenile.'; });

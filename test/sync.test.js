@@ -71,3 +71,25 @@ test('stil dosyasında kutu durumlarını etkileyen genel kural yok', () => {
   const css = require('node:fs').readFileSync(`${__dirname}/../style.css`, 'utf8');
   assert.doesNotMatch(css, /(^|[\s,}])\.(correct|present|absent)\s*[{,]/m);
 });
+
+test('Artı oyunları kendi rekorunu tutar, XP ve sıralamayı değiştirmez', () => {
+  const S = require('../sync.js');
+  const P = require('../progress.js');
+  const before = S.blank().stats;
+  let s = S.applyResult(before, { mode: 'l6', won: true, tries: 2, day: null });
+  s = S.applyResult(s, { mode: 'can', known: 9 });
+  s = S.applyResult(s, { mode: 'can', known: 4 });
+  s = S.applyResult(s, { mode: 'past', day: 3, won: true, tries: 4 });
+  s = S.applyResult(s, { mode: 'past', day: 3, won: true, tries: 1 });
+  assert.equal(s.l6.wins, 1);
+  assert.deepEqual(s.can, { played: 2, best: 9 });
+  assert.deepEqual(s.past, { d3: 4 });
+  assert.equal(P.summary(s).xp, P.summary(before).xp);
+  // misafirken yapılan denemeler hesaptakilere eklenir
+  const cloud = { ...S.blank(), stats: s };
+  const local = { uid: null, guestId: 'g1', pending: [], daily: null, stats: { ...S.blank().stats, l6: s.l6, can: { played: 1, best: 12 } } };
+  const next = S.merge(cloud, local, 10, () => 'kalem').stats;
+  assert.equal(next.l6.played, 2);
+  assert.deepEqual(next.can, { played: 3, best: 12 });
+  assert.deepEqual(next.past, { d3: 4 });
+});

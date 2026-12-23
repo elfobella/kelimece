@@ -58,6 +58,7 @@
     <button id="mode-daily" data-mode="daily">Günlük</button>
     <button id="mode-free" data-mode="free">Sınırsız</button>
     <button id="mode-abc" data-mode="abc" aria-label="Alfabe Turu"><span>Alfabe</span></button>
+    <button id="open-plus" aria-label="Kelimece Artı"><span>Artı</span></button>
   </div>
   <nav aria-label="Menü">
     <button id="open-league" class="icon" aria-label="Sıralama" hidden><svg viewBox="0 0 24 24"><path d="M7.5 4h9v6a4.5 4.5 0 0 1-9 0zM7.5 5.5H4c0 3 1.3 4.7 3.8 5M16.5 5.5H20c0 3-1.3 4.7-3.8 5M12 14.5V18M8.5 20h7"/></svg></button>
@@ -75,6 +76,7 @@
         <div id="abc-letter">
           <button id="abc-prev" type="button" aria-label="Önceki harfe bak"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
           <b id="abc-big"></b>
+          <span id="abc-combo" aria-hidden="true" hidden></span>
           <button id="abc-next" type="button" aria-label="Sonraki harfe bak"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
         <h2 id="abc-title"></h2>
@@ -123,7 +125,8 @@
   <p>Harfleri yazıp <b>Tahmin et</b> düğmesine bas. Sil tuşunu basılı tutarsan satır temizlenir.</p>
   <p>Aynı harf cevapta birden çok kez geçebilir. I ile İ ayrı harflerdir; şapkalı harfler şapkasız yazılır (kâğıt → kağıt).</p>
   <p>Günlük moddaki kelime gece yarısı değişir ve o gün herkeste aynıdır. Beklemek istemezsen Sınırsız modda dilediğin kadar oyna.</p>
-  <p><b>Alfabe Turu:</b> A’dan Z’ye 28 harf, beş dakika. İpucunu okuyup o harfle başlayan kelimeyi yaz, bilmiyorsan pas geç. Geçtiğin harflere oklarla ya da kaydırarak dönebilirsin. Harflerin altındaki noktayı unutsan da kabul edilir. Günün turu herkeste aynıdır.</p>
+  <p><b>Alfabe Turu:</b> A’dan Z’ye 28 harf, beş dakika. İpucunu okuyup o harfle başlayan kelimeyi yaz, bilmiyorsan pas geç. Geçtiğin harflere oklarla ya da kaydırarak dönebilirsin. Harflerin altındaki noktayı unutsan da kabul edilir. Günün turu herkeste aynıdır. Üst üste bildikçe kombon büyür; pas komboyu bozmaz, yanlış bozar.</p>
+  <p><b>Kelimece Artı:</b> 6 ve 7 harfli kelimeler, Üç Can ve geçmiş günler. Üstteki Artı düğmesinden her birini bir kez ücretsiz deneyebilirsin.</p>
   <p>Her oyun XP kazandırır. Seviyen, başarımların ve hesabın profilinde: sağ üstteki armana dokun.</p>
 </dialog>
 
@@ -133,6 +136,7 @@
     <div id="rank-crest"></div>
     <h2 id="stats-title"></h2>
     <p id="rank-level"></p>
+    <p id="arti-tag" hidden>Kelimece Artı</p>
     <div id="rank-dots" aria-hidden="true"></div>
     <span class="meter"><i></i></span>
     <p id="rank-left"></p>
@@ -149,6 +153,10 @@
     </div>
     <div id="streak"></div>
     <div id="tiles"></div>
+    <button id="arti-card" type="button">
+      <span class="mini" aria-hidden="true"><i>A</i><i class="p">R</i><i class="c">T</i></span>
+      <span><b>Kelimece Artı</b><small id="arti-card-text"></small></span>
+    </button>
     <section aria-labelledby="case-title">
       <h3 id="case-title">Öne çıkanlar <button id="all-badges" type="button" class="link">Tümü</button></h3>
       <div id="case"></div>
@@ -168,6 +176,7 @@
       <button id="delete-start" type="button" class="link">Hesabımı sil</button>
     <form id="delete-form" hidden>
       <p><b>Hesabın ve tüm istatistiklerin kalıcı olarak silinecek.</b> Devam etmek için kimliğini doğrula.</p>
+      <p id="delete-plus" hidden>Kelimece Artı hakkın da silinir ve kodun yeniden kullanılamaz.</p>
       <div id="delete-password-row"><label for="delete-password">Şifre</label><input id="delete-password" type="password" autocomplete="current-password"></div>
       <div class="actions"><button id="delete-cancel" type="button" class="second">Vazgeç</button><button class="danger">Kalıcı olarak sil</button></div>
     </form>
@@ -194,11 +203,54 @@
   </div>
 </dialog>
 
+<dialog id="badge" aria-labelledby="badge-name">
+  <form method="dialog"><button class="icon close" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  <div id="badge-face"></div>
+  <h2 id="badge-name"></h2>
+  <p id="badge-why"></p>
+  <ol id="badge-steps"></ol>
+</dialog>
+
+<dialog id="arti" aria-labelledby="arti-title">
+  <form method="dialog"><button class="icon close" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  <h2 id="arti-title">Kelimece Artı</h2>
+  <p id="arti-lead"></p>
+  <div id="arti-home">
+    <div id="arti-games"></div>
+    <h3 id="themes-title">Temalar</h3>
+    <p id="themes-hint" class="privacy">Dokununca hemen denersin, pencere kapanınca eskisine döner.</p>
+    <div id="themes" role="group" aria-labelledby="themes-title"></div>
+    <div id="arti-offer">
+      <h3>Artı ile hepsi senin</h3>
+      <ul>
+        <li>Dört oyun da sınırsız</li>
+        <li id="arti-practice">Sınırsız Alfabe antrenmanı</li>
+        <li>Beş tema ve sıralamada lale rozeti</li>
+        <li>Giriş yaptığın her cihazda geçerli, tek seferlik</li>
+      </ul>
+      <p class="privacy">Günün kelimesi, Sınırsız mod ve günün Alfabe turu hep ücretsiz. Artı, sıralama puanında ve hediyelerde avantaj sağlamaz.</p>
+      <form id="arti-form">
+        <label for="arti-code">Kodun var mı?</label>
+        <div class="code-row"><input id="arti-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX"><button id="arti-use" class="second">Kullan</button></div>
+      </form>
+      <p id="arti-message" role="status"></p>
+      <p id="arti-buy-note" class="privacy"></p>
+    </div>
+    <div id="arti-foot"><button id="arti-buy" type="button" class="primary wide-button"></button></div>
+  </div>
+  <div id="arti-past" hidden>
+    <button id="past-back" type="button" class="link">Geri</button>
+    <p id="past-note"></p>
+    <div id="past-days"></div>
+  </div>
+</dialog>
+
 <dialog id="settings" aria-labelledby="settings-title">
   <form method="dialog"><button class="icon close" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
   <h2 id="settings-title">Ayarlar</h2>
   <label class="row"><span><b>Zor mod</b><small>Açılan ipuçlarını sonraki tahminlerde kullanmak zorundasın.</small></span><input type="checkbox" role="switch" id="set-hard"></label>
   <label class="row"><span><b>Yüksek karşıtlık</b><small>Renk körlüğü için turuncu ve mavi kullanır.</small></span><input type="checkbox" role="switch" id="set-contrast"></label>
+  <label class="row"><span><b>Ses</b><small>Tuş, doğru, yanlış ve kombo sesleri.</small></span><input type="checkbox" role="switch" id="set-sound"></label>
   <label class="row" hidden><span><b>Anonim sayım</b><small>Kaç kişinin hangi modu oynadığı sayılır. Adın, e-postan ya da kimliğin eklenmez.</small></span><input type="checkbox" role="switch" id="set-count" checked></label>
   <button id="open-help" class="second wide-button">Nasıl oynanır?</button>
   <p class="links"><a href="nasil-oynanir.html">İpuçları ve sorular</a> <a href="gizlilik.html">Gizlilik</a></p>
@@ -289,13 +341,17 @@
 <script src="progress.js"></script>
 <script src="crest.js"></script>
 <script src="sync.js"></script>
+<script src="ses.js"></script>
 <script src="app.js"></script>
+<script src="tema.js"></script>
 <script src="alfabe-ui.js"></script>
 <script src="profile.js"></script>
 <script src="olcum.js"></script>
 <script src="firebase-config.js"></script>
+<script src="arti-ayar.js"></script>
 <script type="module" src="account.js"></script>
 <script type="module" src="league.js"></script>
+<script type="module" src="arti.js"></script>
 <script type="module" src="olcum-gonder.js"></script>
 </body>
 </html>

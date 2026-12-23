@@ -63,3 +63,13 @@ test('kelime listeleri 5 küçük Türkçe harften oluşur ve tekrar içermez', 
   assert.equal(new Set(all).size, all.length);
   assert.ok(words.answers.length > 1000);
 });
+
+test('uzun kelime listeleri doğru uzunlukta ve tekrarsız', () => {
+  for (const [n, file] of [[6, 'alti'], [7, 'yedi']]) {
+    const w = require(`../words/${file}.js`);
+    const all = [...w.answers, ...w.guesses];
+    assert.ok(w.answers.length > 400);
+    assert.equal(new Set(all).size, all.length);
+    assert.ok(all.every((x) => x.length === n && /^[abcçdefgğhıijklmnoöprsştuüvyz]+$/.test(x)));
+  }
+});

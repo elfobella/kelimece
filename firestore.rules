@@ -41,31 +41,42 @@ service cloud.firestore {
         && points(request.resource.data.d, 6)
         && request.resource.data.d.keys().hasOnly(dayKeys())
         && points(request.resource.data.w, 42)
-        && (!('plus' in request.resource.data) || (request.resource.data.plus == true
-          && exists(/databases/$(database)/documents/plus/$(uid))));
+        && (!('plus' in request.resource.data) || (request.resource.data.plus is int
+          && request.resource.data.plus <= lastDay(doc(/databases/$(database)/documents/plus/$(uid)))));
     }
 
-    // Kelimece Artı kodları. Yönetici oluşturur; oyuncu kodları göremez, bildiği kodu bir kez
-    // kendi hesabına işler. Kod ile hak (plus) aynı istekte yazılmak zorundadır.
+    // Kelimece Artı: kod 30 ya da 365 günlük üyelik verir. Yönetici oluşturur; oyuncu kodları göremez,
+    // bildiği kodu bir kez kendi hesabına işler. Kod ile üyelik (plus) aynı istekte yazılmak zorundadır.
+    // Üyelik sürerken kullanılan kod süreyi uzatır, bitmişse yeni süre o an başlar.
+    function until(p) { return p.start + duration.value(p.days, 'd'); }
+    function lastDay(p) { return int((p.start.toMillis() - 1797897600000) / 86400000) + p.days; }
     match /codes/{code} {
       allow read, delete: if admin();
-      allow create: if admin() && request.resource.data.keys().hasOnly(['made', 'note']) && code.matches('^[A-Z0-9]{12}$');
+      allow create: if admin() && code.matches('^[A-Z0-9]{12}$')
+        && request.resource.data.keys().hasOnly(['made', 'note', 'days'])
+        && request.resource.data.days in [30, 365];
       allow update: if signedIn()
         && !('by' in resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['by', 'at'])
         && request.resource.data.by == request.auth.uid
         && request.resource.data.at == request.time
-        && !exists(/databases/$(database)/documents/plus/$(request.auth.uid))
         && getAfter(/databases/$(database)/documents/plus/$(request.auth.uid)).data.code == code;
     }
     match /plus/{uid} {
-      function code() { return /databases/$(database)/documents/codes/$(request.resource.data.code); }
+      function next() { return request.resource.data; }
+      function codePath() { return /databases/$(database)/documents/codes/$(next().code); }
+      function paid() {
+        return signedIn() && request.auth.uid == uid
+          && next().keys().hasOnly(['code', 'start', 'days'])
+          && !('by' in get(codePath()).data)
+          && getAfter(codePath()).data.by == uid;
+      }
+      function fresh() { return next().start == request.time && next().days == get(codePath()).data.days; }
       allow get, delete: if admin() || (signedIn() && request.auth.uid == uid);
-      allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['code', 'at'])
-        && request.resource.data.at == request.time
-        && !('by' in get(code()).data)
-        && getAfter(code()).data.by == uid;
+      allow create: if paid() && fresh();
+      allow update: if admin() || (paid() && (until(resource.data) > request.time
+        ? next().start == resource.data.start && next().days == resource.data.days + get(codePath()).data.days
+        : fresh()));
     }
 
     // Kampanya kelimesi tarayıcıya hiç gönderilmez. Oyuncu tahminini attempts'a yazar;

@@ -152,6 +152,8 @@ const newCode = () => {
 };
 const pretty = (code) => code.match(/.{4}/g).join('-');
 const activation = (code) => `https://elfobella.github.io/kelimece/?arti=${pretty(code)}`;
+const PLAN = { 30: 'aylık', 365: 'yıllık' };
+const message = (code, days) => `Merhaba, Kelimece Artı’yı aldığın için teşekkürler!\n\nKodun: ${pretty(code)}\nPlanın: ${PLAN[days]} (${days} gün)\n\nAçmak için dokun: ${activation(code)}\nÖnce oyunda giriş yap, sonra “Kullan”a bas. Süren o an başlar.`;
 const tell = (text) => { $('code-message').textContent = text; };
 const copy = async (text, done) => {
   try { await navigator.clipboard.writeText(text); tell(done); } catch { tell(text); }
@@ -164,7 +166,7 @@ $('codes-form').addEventListener('submit', async (e) => {
   try {
     const batch = fb.writeBatch(db);
     const count = Math.min(50, Math.max(1, Math.round(+$('code-count').value)));
-    for (let i = 0; i < count; i++) batch.set(fb.doc(db, 'codes', newCode()), { made: fb.serverTimestamp(), note: $('code-note').value.trim() });
+    for (let i = 0; i < count; i++) batch.set(fb.doc(db, 'codes', newCode()), { made: fb.serverTimestamp(), days: +$('code-days').value, note: $('code-note').value.trim() });
     await batch.commit();
     tell(`${count} kod hazır.`);
     await listCodes();
@@ -196,14 +198,14 @@ function codeRow(d) {
   const name = document.createElement('b');
   const small = document.createElement('small');
   name.textContent = pretty(d.id);
-  small.textContent = [v.by ? `Kullanıldı, ${date(v.at.toMillis())}` : 'Boşta', v.note].filter(Boolean).join(' · ');
+  small.textContent = [v.days ? `${v.days} gün` : 'Eski kod, silip yenisini oluştur', v.by ? `Kullanıldı, ${date(v.at.toMillis())}` : 'Boşta', v.note].filter(Boolean).join(' · ');
   text.append(name, small);
   row.append(text);
-  if (!v.by) {
+  if (!v.by && v.days) {
     const link = document.createElement('button');
     link.type = 'button';
-    link.textContent = 'Bağlantıyı kopyala';
-    link.addEventListener('click', () => copy(activation(d.id), 'Bağlantı kopyalandı. Yalnızca alıcıya gönder.'));
+    link.textContent = 'Mesajı kopyala';
+    link.addEventListener('click', () => copy(message(d.id, v.days), 'Mesaj kopyalandı. Yalnızca alıcıya gönder.'));
     row.append(link);
   }
   const drop = document.createElement('button');
@@ -215,9 +217,17 @@ function codeRow(d) {
     if (!sure) { sure = true; drop.textContent = 'Emin misin?'; return; }
     drop.disabled = true;
     try {
-      if (v.by) await fb.deleteDoc(fb.doc(db, 'plus', v.by)); // iade
-      await fb.deleteDoc(d.ref);
-      tell(v.by ? 'Hak geri alındı.' : 'Kod silindi.');
+      // İade: yalnızca bu kodun verdiği günler geri alınır.
+      await fb.runTransaction(db, async (t) => {
+        const plus = v.by && fb.doc(db, 'plus', v.by);
+        const found = plus && (await t.get(plus)).data();
+        // Süresi dolup sonradan yenilenmiş üyeliğe eski kodun silinmesi dokunmaz.
+        const now = found?.start && v.at.toMillis() >= found.start.toMillis() ? found : null;
+        if (now && now.days > v.days) t.update(plus, { days: now.days - v.days });
+        else if (now) t.delete(plus);
+        t.delete(d.ref);
+      });
+      tell(v.by ? 'Bu kodun süresi geri alındı.' : 'Kod silindi.');
     } catch { tell('İşlem tamamlanamadı. Yeniden dene.'); }
     await listCodes();
   });

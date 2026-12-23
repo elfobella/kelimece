@@ -34,13 +34,13 @@ const live = {
     const players = fb.collection(db, 'players');
     const uid = this.user()?.uid;
     const top = await fb.getDocs(fb.query(players, fb.where(field, '>', 0), fb.orderBy(field, 'desc'), fb.limit(TOP)));
-    const rows = top.docs.map((d) => ({ name: d.data().name, lv: d.data().lv, plus: d.data().plus === true, points: value(d), me: d.id === uid }));
+    const rows = top.docs.map((d) => ({ name: d.data().name, lv: d.data().lv, plus: d.data().plus >= Game.today(), points: value(d), me: d.id === uid }));
     let mine = null;
     if (uid && this.name() && !rows.some((r) => r.me)) {
       const own = await fb.getDoc(fb.doc(db, 'players', uid));
       const points = own.exists() ? value(own) : 0;
       const above = points && (await fb.getCount(fb.query(players, fb.where(field, '>', points)))).data().count;
-      mine = { name: this.name(), lv: own.data()?.lv, plus: own.data()?.plus === true, points, rank: points ? above + 1 : null, me: true };
+      mine = { name: this.name(), lv: own.data()?.lv, plus: own.data()?.plus >= Game.today(), points, rank: points ? above + 1 : null, me: true };
     }
     return { rows, mine };
   },
@@ -121,10 +121,10 @@ if (source) {
     e.innerHTML = Crest.crest(Number.isInteger(r.lv) && r.lv > 0 ? r.lv : 1);
     return e;
   }
-  // Artı üyelerinin adının yanında küçük lale.
+  // Artı üyelerinin adının yanında Artı logosu.
   function whoEl(r, name) {
     const e = el('span', 'who', name);
-    if (r.plus) e.insertAdjacentHTML('beforeend', '<svg class="tulip" viewBox="0 0 32 32" role="img" aria-label="Kelimece Artı"><path d="M16 3c5 5 6.5 10 5 18H11C9.5 13 11 8 16 3Z"/><path d="M5 7c6 1 10 6 11 15C9 22 4 17 5 7ZM27 7c-6 1-10 6-11 15 7 0 12-5 11-15Z"/><path class="stalk" d="M16 21v9"/></svg>');
+    if (r.plus) e.insertAdjacentHTML('beforeend', '<img class="arti-logo" src="img/arti.svg" alt="Kelimece Artı üyesi">');
     return e;
   }
   function rowEl(rank, r) {

@@ -562,6 +562,8 @@ li .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowra
 @media (max-width: 400px) {
   .compact h1 { position: absolute; clip-path: inset(50%); }
   .compact .modes { margin-left: 0; }
+  .compact #open-plus span { display: none; }
+  .compact #open-plus .arti-logo { width: 26px; height: 26px; }
   .compact #mode-abc span { font-size: 0; }
   .compact #mode-abc span::after { content: "A–Z"; font-size: clamp(14px, 4.1vw, 16px); }
 }
@@ -689,16 +691,18 @@ html[data-tema] body::before { content: ""; position: fixed; inset: 0; z-index: 
 .code-row button { flex: none; padding: 0 20px; border-radius: 14px; background: var(--sheet); font-weight: 600; }
 #arti-message { min-height: 24px; margin: 8px 0 0; }
 #arti-card { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 10px; padding: 14px; border-radius: 18px; background: var(--empty); text-align: left; }
-#arti-card .mini i { background: var(--ground); }
-#arti-card .mini .p { background: var(--present); } #arti-card .mini .c { background: var(--correct); }
 #arti-card b, #arti-card small { display: block; }
 #arti-card small { color: var(--soft); font-size: 15px; }
-#rank #arti-tag { width: fit-content; margin: 6px auto 0; padding: 2px 12px; border-radius: 99px; background: #fff; color: #14172b; font-weight: 600; font-size: 14px; }
+#rank #arti-tag { display: flex; align-items: center; width: fit-content; margin: 6px auto 0; padding: 2px 12px; border-radius: 99px; background: #fff; color: #14172b; font-weight: 600; font-size: 14px; }
 #rank #arti-tag[hidden] { display: none; }
-.tulip { width: 18px; height: 18px; margin-left: 5px; vertical-align: -3px; fill: #ff5a47; }
-.tulip path + path { fill: var(--lit); }
-.tulip .stalk { stroke: #12894f; stroke-width: 3; stroke-linecap: round; }
-.me .tulip path + path { fill: #fff; }
+.arti-logo { flex: none; width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+#arti-tag .arti-logo, h1 .arti-logo, h2 .arti-logo { margin-right: .35em; }
+.who .arti-logo { margin-left: .35em; }
+#arti-card .arti-logo { width: 48px; height: 48px; }
+#open-plus { display: inline-flex; align-items: center; gap: 5px; }
+#arti-head { display: flex; align-items: center; gap: 12px; }
+#arti-head h2 { margin: 0; }
+#arti-head .arti-logo { width: 46px; height: 46px; }
 
 /* Kelimece Artı penceresi */
 #open-plus { color: light-dark(#8a5500, #ffc533); }
@@ -719,6 +723,30 @@ html[data-tema] body::before { content: ""; position: fixed; inset: 0; z-index: 
 .cal path { fill: none; stroke: var(--lit); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #arti h3 { margin: 22px 0 0; font-size: 20px; }
 #arti #themes { margin: 10px 0 0; }
+#arti section[hidden], #arti-foot[hidden] { display: none; }
+#plans-title { display: flex; align-items: center; justify-content: space-between; }
+#plans-title .link { margin: -8px 0; font-size: 16px; }
+#arti .plan { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; padding: 14px; border-radius: 18px; box-shadow: inset 0 0 0 1.5px var(--line); font-weight: 400; cursor: pointer; }
+#arti .plan:has(:checked) { box-shadow: inset 0 0 0 3px var(--lit); background: var(--empty); }
+#arti input[type=radio], #arti input[type=checkbox] { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--blue); }
+.plan > span { flex: 1; }
+.plan b { display: block; font-size: 19px; line-height: 1.25; }
+.plan small { display: block; color: var(--soft); font-size: 15px; line-height: 1.3; }
+.plan > .price { flex: none; text-align: right; }
+.plan .price b { font-size: 23px; font-variant-numeric: tabular-nums; }
+.plan em { display: inline-block; margin-bottom: 2px; padding: 2px 9px; border-radius: 99px; background: #ffc533; color: #2b1d00; font-style: normal; font-weight: 600; font-size: 14px; }
+#arti-compare table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 16px; line-height: 1.3; }
+#arti-compare th, #arti-compare td { padding: 9px 6px; border-bottom: 1px solid var(--line); text-align: center; font-weight: 400; }
+#arti-compare th:first-child { padding-left: 0; text-align: left; }
+#arti-compare thead th, #arti-compare td:last-child { font-weight: 600; }
+#arti-compare thead th { color: var(--soft); font-size: 15px; }
+#arti-compare td:last-child { background: light-dark(#fff4d6, #3a2f12); }
+#arti-compare td:nth-child(2) { color: var(--soft); }
+#arti ol { margin: 10px 0 0; padding-left: 22px; }
+#arti .agree { display: flex; gap: 10px; margin: 12px 0 0; font-weight: 400; font-size: 15px; line-height: 1.35; }
+#arti details { border-bottom: 1px solid var(--line); }
+#arti summary { padding: 13px 0; font-weight: 600; cursor: pointer; }
+#arti details p { margin: 0 0 14px; }
 #arti-foot { position: sticky; bottom: -22px; margin: 14px -22px -22px; padding: 12px 22px max(16px, env(safe-area-inset-bottom)); background: linear-gradient(#0000, light-dark(#fff, #1a1d29) 22%); }
 #arti-foot .wide-button { margin: 0; }
 #arti-foot button:disabled { background: var(--idle); color: var(--soft); opacity: 1; }

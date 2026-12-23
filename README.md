@@ -12,7 +12,7 @@ Türkçe kelime tahmin oyunu: beş harfli gizli kelimeyi altı denemede bul.
 - Puan ve başarımlar: her oyun XP kazandırır; seviye ve unvanlar, basamaklı 17 başarım, seri ve seri kalkanı.
 - Süreli kampanya: gizli kelimeyi ilk bilen üç kişiye hediye. Örnek verilerle önizleme: adresin sonuna `?ornek` ekle.
 - Anonim ölçüm: ziyaret, mod, bitirme, dönüş ve kaynak sayıları; yalnızca günlük toplamlar tutulur, Ayarlar'dan kapatılabilir. Önizleme: `yonetim.html?ornek`.
-- Kelimece Artı: tek seferlik ücretli paket. 6 ve 7 harfli kelimeler, Üç Can (bitmeyen alfabe), geçmiş günler, sınırsız Alfabe antrenmanı, temalar ve sıralama rozeti. Her oyun bir kez ücretsiz denenir. Artı oyunları XP vermez; sıralama ve hediyede avantaj yoktur. Satış `arti-ayar.js` ile açılır; o zamana kadar antrenman herkese sınırsızdır.
+- Kelimece Artı: süreli ücretli üyelik (aylık 79 TL, yıllık 599 TL; kendiliğinden yenilenmez). 6 ve 7 harfli kelimeler, Üç Can (bitmeyen alfabe), geçmiş günler, sınırsız Alfabe antrenmanı, temalar ve sıralama rozeti. Her oyun bir kez ücretsiz denenir. Artı oyunları XP vermez; sıralama ve hediyede avantaj yoktur. Satış `arti-ayar.js` ile açılır; o zamana kadar antrenman herkese sınırsızdır.
 - Alfabe Turu'nda kombo, oyun sesleri (Ayarlar'dan kapanır), dokununca açıklanan başarımlar.
 - İsteğe bağlı üyelik: Google ya da e-posta ile giriş; istatistikler ve günün oyunu cihazlar arasında eşitlenir.
 
@@ -75,8 +75,8 @@ Sıralama puanları oyuncunun tarayıcısından gelir ve yalnızca üst sınırl
 Sunucu olmadığı için ödeme dışarıda alınır, hak tek kullanımlık kodla açılır:
 
 1. `firestore.rules` yayımlanır. Yönetim sayfasının **Artı** sekmesinden kod üretilir.
-2. Ödeme sayfası açılınca `arti-ayar.js` içindeki `link` ve `price` doldurulur; satış o zaman açılır ve ücretsiz antrenman günde bire iner.
-3. Alıcıya kod ya da `?arti=KOD` bağlantısı gönderilir. İadede aynı sekmeden hak geri alınır.
+2. Ödeme sayfası açılınca `arti-ayar.js` içinde planların `link` alanı doldurulur; satış o zaman açılır ve ücretsiz antrenman günde bire iner.
+3. Alıcıya kod ya da `?arti=KOD` bağlantısı gönderilir. Kod 30 ya da 365 gün verir, süren üyeliğe eklenir. İadede aynı sekmeden o kodun günleri geri alınır.
 
 Kodun tek kez ve tek hesapta kullanılmasını, sıralama rozetini `firestore.rules` denetler. Oyunlar ve temalar tarayıcıda çalıştığı için teknik bilgisi olan biri kendi cihazında ücretsiz açabilir.
 

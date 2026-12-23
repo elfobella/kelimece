@@ -41,6 +41,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232f49e8'/%3E%3Cpath d='M10 7v18M22 7L11 17l11 8' fill='none' stroke='%23fff' stroke-width='4.5'/%3E%3C/svg%3E">
+<script>try { const g = JSON.parse(localStorage.getItem('kelimece:tr')).settings.look; if (g) document.documentElement.dataset.theme = g; } catch { /* ilk ziyaret */ }</script>
 <link rel="preload" href="font/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -171,6 +172,10 @@
       <img class="arti-logo" src="img/arti.svg" alt="">
       <span><b>Kelimece Artı</b><small id="arti-card-text"></small></span>
     </button>
+    <section id="my-themes" aria-labelledby="my-themes-title" hidden>
+      <h3 id="my-themes-title">Tema</h3>
+      <div class="themes" role="group" aria-labelledby="my-themes-title"></div>
+    </section>
     <section aria-labelledby="case-title">
       <h3 id="case-title">Öne çıkanlar <button id="all-badges" type="button" class="link">Tümü</button></h3>
       <div id="case"></div>
@@ -231,52 +236,26 @@
   <p id="arti-lead"></p>
   <div id="arti-home">
     <div id="arti-games"></div>
-    <section id="arti-plans" aria-labelledby="plans-title">
-      <h3 id="plans-title">Planını seç <button id="have-code" type="button" class="link">Kodum var</button></h3>
+    <section id="arti-offer">
+      <h3>Artı ile</h3>
+      <ul>
+        <li>Dört oyun da sınırsız</li>
+        <li>Sınırsız Alfabe antrenmanı</li>
+        <li>Beş tema ve sıralamada Artı logosu</li>
+      </ul>
+      <div id="arti-try" class="themes" role="group" aria-label="Temaları dene"></div>
       <label class="plan"><input type="radio" name="plan" value="year" checked><span><b>Yıllık</b><small id="plan-year-text"></small></span><span class="price"><em id="plan-year-tag"></em><b id="plan-year-price"></b></span></label>
-      <label class="plan"><input type="radio" name="plan" value="month"><span><b>Aylık</b><small>30 gün, denemek için ideal.</small></span><span class="price"><b id="plan-month-price"></b></span></label>
-      <p class="privacy">Bir kez ödersin, kendiliğinden yenilenmez. <a href="arti-kosullar.html">Koşullar</a></p>
+      <label class="plan"><input type="radio" name="plan" value="month"><span><b>Aylık</b><small>30 gün</small></span><span class="price"><b id="plan-month-price"></b></span></label>
+      <p class="privacy">Bir kez ödersin, kendiliğinden yenilenmez. Ödeyince sana bir kod gönderilir. 18 yaşından küçüksen önce ailene sor. <a href="arti-kosullar.html">Koşullar ve iade</a></p>
     </section>
-    <section id="arti-compare">
-      <h3>Ne değişiyor?</h3>
-      <table>
-        <thead><tr><th></th><th>Ücretsiz</th><th>Artı</th></tr></thead>
-        <tbody>
-          <tr><th>Günün kelimesi ve günün Alfabe turu</th><td>Var</td><td>Var</td></tr>
-          <tr><th>Sınırsız mod</th><td>Var</td><td>Var</td></tr>
-          <tr><th>Alfabe antrenmanı</th><td id="arti-practice"></td><td>Sınırsız</td></tr>
-          <tr><th>6 harf, 7 harf, Üç Can, geçmiş günler</th><td>1’er deneme</td><td>Sınırsız</td></tr>
-          <tr><th>Beş özel tema</th><td>Önizleme</td><td>Var</td></tr>
-          <tr><th>Sıralamada Artı logosu</th><td>Yok</td><td>Var</td></tr>
-        </tbody>
-      </table>
-      <p class="privacy">Artı, sıralama puanında ve hediyelerde avantaj sağlamaz.</p>
-    </section>
-    <h3 id="themes-title">Temalar</h3>
-    <p id="themes-hint" class="privacy">Dokununca hemen denersin, pencere kapanınca eskisine döner.</p>
-    <div id="themes" role="group" aria-labelledby="themes-title"></div>
-    <section aria-labelledby="how-title">
-      <h3 id="how-title">Nasıl alınır?</h3>
-      <ol id="arti-steps">
-        <li><b>Giriş yap.</b> Üyelik hesabına işlenir, her cihazında geçerli olur.</li>
-        <li><b>Öde.</b> Ayrı bir ödeme sayfası açılır, kart bilgin Kelimece’ye gelmez.</li>
-        <li><b>Kodunu gir.</b> Kod, ödeme sayfasında verdiğin iletişim bilgisine gönderilir.</li>
-      </ol>
+    <details id="arti-redeem">
+      <summary id="arti-code-title"></summary>
       <form id="arti-form">
-        <label id="arti-code-label" for="arti-code"></label>
-        <div class="code-row"><input id="arti-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX"><button id="arti-use" class="second">Kullan</button></div>
-        <label class="agree"><input id="arti-agree" type="checkbox" required><span>Üyeliğim kodu kullanınca hemen başlasın. Bu kod için cayma hakkımın kalmayacağını biliyorum.</span></label>
+        <div class="code-row"><input id="arti-code" aria-label="Kod" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX"><button id="arti-use" class="second">Kullan</button></div>
+        <label class="agree"><input id="arti-agree" type="checkbox" required><span>Üyeliğim hemen başlasın. Kullanılan kod için cayma hakkımın kalmayacağını biliyorum.</span></label>
       </form>
-      <p id="arti-message" role="status"></p>
-    </section>
-    <section aria-labelledby="faq-title">
-      <h3 id="faq-title">Merak edilenler</h3>
-      <details><summary>Kendiliğinden yenilenir mi?</summary><p>Hayır. Süre bitince Artı kapanır, kartından yeniden para çekilmez. İstersen yeni kod alırsın.</p></details>
-      <details><summary>Süre bitince rekorlarım silinir mi?</summary><p>Hayır. Rekorların ve temaların durur, yenileyince kaldığın yerden sürer.</p></details>
-      <details><summary>Süre bitmeden yeni kod kullanırsam?</summary><p>Kalan günlerin yanmaz, yeni süre üstüne eklenir.</p></details>
-      <details><summary>İade alabilir miyim?</summary><p>Kodunu kullanmadıysan 14 gün içinde ödeme sayfasındaki satıcıya yazarak iade isteyebilirsin. Ayrıntılar <a href="arti-kosullar.html">koşullarda</a>.</p></details>
-      <details><summary>18 yaşından küçüğüm, alabilir miyim?</summary><p>Önce ailene sor, ödemeyi onlar yapsın.</p></details>
-    </section>
+    </details>
+    <p id="arti-message" role="status"></p>
     <div id="arti-foot"><button id="arti-buy" type="button" class="primary wide-button"></button></div>
   </div>
   <div id="arti-past" hidden>
@@ -289,6 +268,13 @@
 <dialog id="settings" aria-labelledby="settings-title">
   <form method="dialog"><button class="icon close" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
   <h2 id="settings-title">Ayarlar</h2>
+  <div id="look"><b id="look-title">Görünüm</b>
+    <div class="modes" role="group" aria-labelledby="look-title">
+      <button type="button" data-look="">Otomatik</button>
+      <button type="button" data-look="light">Açık</button>
+      <button type="button" data-look="dark">Koyu</button>
+    </div>
+  </div>
   <label class="row"><span><b>Zor mod</b><small>Açılan ipuçlarını sonraki tahminlerde kullanmak zorundasın.</small></span><input type="checkbox" role="switch" id="set-hard"></label>
   <label class="row"><span><b>Yüksek karşıtlık</b><small>Renk körlüğü için turuncu ve mavi kullanır.</small></span><input type="checkbox" role="switch" id="set-contrast"></label>
   <label class="row"><span><b>Ses</b><small>Tuş, doğru, yanlış ve kombo sesleri.</small></span><input type="checkbox" role="switch" id="set-sound"></label>

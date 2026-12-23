@@ -98,29 +98,28 @@ globalThis.KelimeceArti = {
 };
 
 /* ---------- Pencere ---------- */
-const cards = Tema.THEMES.map(([id, name]) => {
+// Üye temasını profilden seçer; üye olmayan bu pencerede dener.
+const cards = [...document.querySelectorAll('.themes')].flatMap((box) => Tema.THEMES.map(([id, name]) => {
   const b = document.createElement('button');
   b.type = 'button';
   b.dataset.tema = id;
   b.innerHTML = '<span class="mini" aria-hidden="true"><i>A</i><i class="p">R</i><i class="c">T</i></span>';
   b.append(name);
   b.addEventListener('click', () => { Tema.pick(id); draw(); });
+  box.append(b);
   return b;
-});
-$('themes').append(...cards);
+}));
 
 /* ---------- Planlar ---------- */
 const PLANS = { year: 'Yıllık', month: 'Aylık' };
 const tl = (n) => `${n.toLocaleString('tr')} TL`;
-const full = shop.month.price * 12; // yılı aylık almanın tutarı
-const discount = Math.floor(100 * (1 - shop.year.price / full));
+const discount = Math.floor(100 * (1 - shop.year.price / (12 * shop.month.price)));
 let plan = 'year';
 $('plan-year-price').textContent = tl(shop.year.price);
-$('plan-year-text').textContent = `Aylık alsan yılı ${tl(full)}. Ayda ${tl(Math.ceil(shop.year.price / 12))}’ye gelir.`;
+$('plan-year-text').textContent = `Ayda yaklaşık ${tl(Math.round(shop.year.price / 12))}`;
 $('plan-year-tag').textContent = `%${discount} indirim`;
 $('plan-month-price').textContent = tl(shop.month.price);
 for (const input of document.querySelectorAll('[name=plan]')) input.addEventListener('change', () => { plan = input.value; draw(); });
-$('have-code').addEventListener('click', () => { $('arti-form').scrollIntoView({ block: 'center' }); $('arti-code').focus(); });
 
 const dateText = (ms) => new Date(ms).toLocaleDateString('tr', { day: 'numeric', month: 'long', year: 'numeric' });
 const SOON = 14 * 864e5; // bitmeye bu kadar kala yenileme yeniden gösterilir
@@ -129,19 +128,19 @@ function draw() {
   const has = !!save.plus;
   const selling = Tema.selling();
   $('arti-tag').hidden = !has;
-  $('arti-card-text').textContent = has ? 'Oyunların, temaların ve rekorların.' : '6 ve 7 harf, Üç Can, geçmiş günler, temalar.';
-  $('arti-lead').textContent = has ? `Artı üyesisin, ${dateText(save.plusUntil)} gününe kadar hepsi açık.` : save.plusEnded ? 'Artı süren doldu. Rekorların duruyor, yenileyince kaldığın yerden sürer.' : 'Dört yeni oyun. Her birini bir kez ücretsiz dene.';
+  $('arti-card-text').textContent = has ? 'Oyunların ve rekorların.' : 'Dört oyun daha, temalar ve sınırsız Alfabe.';
+  $('arti-lead').textContent = has ? `Üyeliğin ${dateText(save.plusUntil)} gününe kadar sürüyor.` : save.plusEnded ? 'Artı süren doldu. Rekorların duruyor.' : 'Dört oyunu da bir kez ücretsiz dene.';
   gameCards.forEach((b, i) => {
     const { kind, best } = GAMES[i];
     b.classList.toggle('locked', !mayPlay(kind));
     b.lastChild.textContent = half(kind) ? 'Devam et' : has ? best() || 'Oyna' : free(kind) ? 'Ücretsiz dene' : best() || 'Artı ile sınırsız';
   });
   for (const b of cards) b.setAttribute('aria-pressed', b.dataset.tema === Tema.current());
-  $('themes-hint').hidden = has;
+  $('my-themes').hidden = !has;
+  $('arti-try').hidden = has;
   const offer = !has || save.plusUntil - Date.now() < SOON;
-  for (const id of ['arti-plans', 'arti-compare', 'arti-foot']) $(id).hidden = !offer;
-  $('arti-code-label').textContent = has ? 'Süreyi uzatmak için kod' : 'Kodun var mı?';
-  $('arti-practice').textContent = selling ? 'Günde 1' : 'Şimdilik sınırsız';
+  for (const id of ['arti-offer', 'arti-foot']) $(id).hidden = !offer;
+  $('arti-code-title').textContent = has ? 'Kodla süreyi uzat' : 'Kodum var';
   const ready = demo || !!shop[plan].link;
   $('arti-buy').disabled = !ready;
   $('arti-buy').textContent = !ready ? (selling ? 'Bu plan henüz satışta değil' : 'Satış yakında açılıyor') : !user() && !demo ? 'Giriş yap ve Artı’yı al' : `${PLANS[plan]} Artı’yı al, ${tl(shop[plan].price)}`;
@@ -170,7 +169,8 @@ $('arti-buy').addEventListener('click', () => {
   if (!user() && !demo) return globalThis.KelimeceAccount?.open();
   Game.olay('satinal');
   window.open(shop[plan].link, '_blank', 'noopener');
-  say('Ödeme sayfası yeni sekmede açıldı. Kodun gelince buraya yaz.');
+  $('arti-redeem').open = true;
+  say('Ödeme sayfası yeni sekmede açıldı. Kodun gelince yukarıya yaz.');
 });
 
 // Kod ile üyelik aynı anda yazılır: bir kod yalnızca bir hesapta, bir kez açılabilir.
@@ -216,6 +216,7 @@ $('arti-form').addEventListener('submit', async (e) => {
     Game.petals();
     globalThis.KelimeceSes('win');
     Game.toast(`Artı ${dateText(save.plusUntil)} gününe kadar senin`, 3200);
+    $('arti-redeem').open = false;
     $('arti').scrollTop = 0;
   } catch (err) {
     const wrong = ['permission-denied', 'not-found', 'failed-precondition'].includes(err.code);
@@ -260,5 +261,6 @@ if (invited !== null) {
   $('help').close();
   $('arti-code').value = invited;
   open();
+  $('arti-redeem').open = true;
   $('arti-form').scrollIntoView({ block: 'center' });
 }

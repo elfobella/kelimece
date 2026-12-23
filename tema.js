@@ -17,15 +17,29 @@
   const chosen = () => (save.plus && THEMES.some(([id]) => id === save.settings.theme) ? save.settings.theme : 'klasik');
   const current = () => trying ?? chosen();
 
+  // Açık/koyu seçimi herkese açık; boşsa telefonun ayarı geçerli. Sayfa başındaki satır ilk çizimden önce uygular.
+  const looks = document.querySelectorAll('[data-look]');
+  for (const b of looks) {
+    b.addEventListener('click', () => {
+      save.settings.look = b.dataset.look;
+      Game.persist();
+      apply();
+    });
+  }
+
   function apply() {
     const id = current();
     const root = document.documentElement;
+    const look = save.settings.look || '';
+    if (look) root.dataset.theme = look;
+    else delete root.dataset.theme;
+    for (const b of looks) b.setAttribute('aria-pressed', b.dataset.look === look);
     if (id === 'klasik') delete root.dataset.tema;
     else root.dataset.tema = id;
     for (const m of document.querySelectorAll('meta[name=theme-color]')) {
       m.dataset.klasik ??= m.content;
       // Tarayıcı çubuğu sayfanın zeminiyle aynı renkte olsun.
-      m.content = id === 'klasik' ? m.dataset.klasik : getComputedStyle(document.body).backgroundColor;
+      m.content = id === 'klasik' && !look ? m.dataset.klasik : getComputedStyle(document.body).backgroundColor;
     }
   }
   function pick(id) {

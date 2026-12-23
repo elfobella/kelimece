@@ -14,7 +14,7 @@
     ...Object.fromEntries(GAMES.flatMap((g) => [[`${g}_s`, 50], [`${g}_e`, 50]])),
     daily_w: 50, free_w: 50, gift_w: 50, abcd_k: 1400, abcf_k: 1400,
     ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((i) => [`t${i}`, 50])),
-    hard: 50, share: 50, profile: 50, league: 50, signup: 5,
+    hard: 50, share: 50, profile: 50, league: 50, signup: 5, arti: 50, satinal: 50,
   };
 
   // Nereden geldi: önce bağlantıdaki ?k= etiketi, yoksa önceki sitenin adı.

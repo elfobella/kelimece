@@ -133,6 +133,7 @@
     <div id="rank-crest"></div>
     <h2 id="stats-title"></h2>
     <p id="rank-level"></p>
+    <p id="arti-tag" hidden>Kelimece Artı</p>
     <div id="rank-dots" aria-hidden="true"></div>
     <span class="meter"><i></i></span>
     <p id="rank-left"></p>
@@ -159,6 +160,10 @@
       <p id="look-count"></p>
       <div id="looks"></div>
     </section>
+    <button id="arti-card" type="button" hidden>
+      <span class="mini" aria-hidden="true"><i>A</i><i class="p">R</i><i class="c">T</i></span>
+      <span><b id="arti-card-title"></b><small id="arti-card-text"></small></span>
+    </button>
     <section id="signed-in" aria-labelledby="signed-title" hidden>
       <h3 id="signed-title">Hesap</h3>
       <div class="row-line"><span><small>Görünen ad</small><b id="account-nick"></b></span><button id="edit-name" type="button" class="link"></button></div>
@@ -168,6 +173,7 @@
       <button id="delete-start" type="button" class="link">Hesabımı sil</button>
     <form id="delete-form" hidden>
       <p><b>Hesabın ve tüm istatistiklerin kalıcı olarak silinecek.</b> Devam etmek için kimliğini doğrula.</p>
+      <p id="delete-plus" hidden>Kelimece Artı hakkın da silinir ve kodun yeniden kullanılamaz.</p>
       <div id="delete-password-row"><label for="delete-password">Şifre</label><input id="delete-password" type="password" autocomplete="current-password"></div>
       <div class="actions"><button id="delete-cancel" type="button" class="second">Vazgeç</button><button class="danger">Kalıcı olarak sil</button></div>
     </form>
@@ -194,12 +200,36 @@
   </div>
 </dialog>
 
+<dialog id="arti" aria-labelledby="arti-title">
+  <form method="dialog"><button class="icon close" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  <h2 id="arti-title">Kelimece Artı</h2>
+  <p id="arti-lead"></p>
+  <div id="themes" role="group" aria-label="Tema"></div>
+  <div id="arti-offer">
+    <p class="privacy">Temaya dokununca hemen denersin, pencere kapanınca eskisine döner.</p>
+    <ul>
+      <li>Beş özel tema, açık ve koyu görünümleriyle</li>
+      <li>Sıralamada adının yanında lale rozeti</li>
+      <li>Giriş yaptığın her cihazda geçerli</li>
+    </ul>
+    <p>XP, puan, sıralama ve hediyelerde avantaj sağlamaz.</p>
+    <button id="arti-buy" type="button" class="primary wide-button"></button>
+    <p id="arti-buy-note" class="privacy"></p>
+    <form id="arti-form">
+      <label for="arti-code">Kodun</label>
+      <div class="code-row"><input id="arti-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX"><button id="arti-use" class="second">Kullan</button></div>
+    </form>
+    <p id="arti-message" role="status"></p>
+  </div>
+</dialog>
+
 <dialog id="settings" aria-labelledby="settings-title">
   <form method="dialog"><button class="icon close" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
   <h2 id="settings-title">Ayarlar</h2>
   <label class="row"><span><b>Zor mod</b><small>Açılan ipuçlarını sonraki tahminlerde kullanmak zorundasın.</small></span><input type="checkbox" role="switch" id="set-hard"></label>
   <label class="row"><span><b>Yüksek karşıtlık</b><small>Renk körlüğü için turuncu ve mavi kullanır.</small></span><input type="checkbox" role="switch" id="set-contrast"></label>
   <label class="row" hidden><span><b>Anonim sayım</b><small>Kaç kişinin hangi modu oynadığı sayılır. Adın, e-postan ya da kimliğin eklenmez.</small></span><input type="checkbox" role="switch" id="set-count" checked></label>
+  <button id="open-arti" type="button" class="second wide-button" hidden></button>
   <button id="open-help" class="second wide-button">Nasıl oynanır?</button>
   <p class="links"><a href="nasil-oynanir.html">İpuçları ve sorular</a> <a href="gizlilik.html">Gizlilik</a></p>
 </dialog>
@@ -290,12 +320,15 @@
 <script src="crest.js"></script>
 <script src="sync.js"></script>
 <script src="app.js"></script>
+<script src="tema.js"></script>
 <script src="alfabe-ui.js"></script>
 <script src="profile.js"></script>
 <script src="olcum.js"></script>
 <script src="firebase-config.js"></script>
+<script src="arti-ayar.js"></script>
 <script type="module" src="account.js"></script>
 <script type="module" src="league.js"></script>
+<script type="module" src="arti.js"></script>
 <script type="module" src="olcum-gonder.js"></script>
 </body>
 </html>

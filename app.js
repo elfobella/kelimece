@@ -23,6 +23,7 @@
     settings: { hard: false, contrast: false },
     seenHelp: false,
     name: '',      // sıralamada görünen ad
+    plus: false,   // Kelimece Artı (tema.js); hak sunucudan doğrulanır
     uid: null,     // giriş yapıldıysa bu kaydın sahibi
     guestId: KelimeceSync.resultId('guest'), // misafir kaydı hesaba yalnızca bir kez eklensin diye
     pending: [],   // hesaba henüz işlenmemiş sonuçlar
@@ -537,7 +538,7 @@
     // Cihazdaki kaydı yeni bir misafir için temizler; ayarlar kalır.
     reset() {
       Object.assign(save, {
-        uid: null, name: '', guestId: KelimeceSync.resultId('guest'), pending: [], daily: null, free: null, abc: null, recent: [],
+        uid: null, name: '', plus: false, guestId: KelimeceSync.resultId('guest'), pending: [], daily: null, free: null, abc: null, recent: [],
         stats: { daily: K.emptyStats(), free: K.emptyStats() },
       });
       start(save.mode);

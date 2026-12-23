@@ -21,7 +21,7 @@ export const sample = {
     const own = Sync.standing({ name: 'Misafir', stats: Game.save.stats, history: Sync.merge(null, Game.save, Game.today(), Game.answerOf).history }, Game.today());
     const points = period === 'all' ? own.all : Object.values(period === 'day' ? own.d : own.w)[0] ?? 0;
     const shift = { day: 0, week: 2, all: 5 }[period];
-    const rows = POINTS[period].map((p, i) => ({ name: NAMES[(i + shift) % NAMES.length], lv: LEVELS[(i + shift) % NAMES.length], points: p, me: false }));
+    const rows = POINTS[period].map((p, i) => ({ name: NAMES[(i + shift) % NAMES.length], lv: LEVELS[(i + shift) % NAMES.length], plus: (i + shift) % 5 === 1, points: p, me: false }));
     if (points) rows.push({ name: 'Misafir', lv: own.lv, points, me: true });
     rows.sort((a, b) => b.points - a.points);
     return { rows, mine: points ? null : { name: 'Misafir', lv: own.lv, points: 0, rank: null, me: true } };

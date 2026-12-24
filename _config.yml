@@ -1,0 +1,2 @@
+# GitHub Pages: yalnızca sitenin dosyaları yayımlanır.
+exclude: [mobil, araclar, test, package.json, firestore.rules, README.md]

@@ -9,7 +9,8 @@ export function load() {
   loading ??= (async () => {
     const [app, a, f] = await Promise.all(['app', 'auth', 'firestore-lite'].map((n) => import(`${SDK}firebase-${n}.js`)));
     const instance = app.initializeApp(config);
-    const auth = a.getAuth(instance);
+    // Uygulamada Google penceresi yok; getAuth onun için iPhone'da takılır.
+    const auth = globalThis.KELIMECE_UYGULAMA ? a.initializeAuth(instance, { persistence: a.indexedDBLocalPersistence }) : a.getAuth(instance);
     auth.languageCode = 'tr';
     const db = f.getFirestore(instance);
     if (config.emulators) { // yalnızca yerel testler

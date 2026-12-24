@@ -1,0 +1,10 @@
+{
+  "appId": "com.elfobella.kelimece",
+  "appName": "Kelimece",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_kelimece", "iconColor": "#2f49e8" }
+  }
+}

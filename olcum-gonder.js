@@ -7,7 +7,7 @@ const KEY = 'kelimece:olcum';
 const demo = globalThis.KELIMECE_DEMO === true || /[?&]ornek\b/.test(location.search);
 const params = new URLSearchParams(location.search);
 const source = O.sourceOf(location.search, document.referrer, location.hostname);
-const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const app = !!globalThis.KELIMECE_UYGULAMA || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 // Etiketler okundu; adres çubuğu ve kopyalanan bağlantı sade kalsın.
 if (params.has('k') || params.has('oyun')) {

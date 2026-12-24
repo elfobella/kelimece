@@ -14,3 +14,18 @@ article .play { display: grid; place-items: center; height: 56px; margin: 28px 0
 article .lead { font-size: 19px; }
 article .word { display: flex; gap: 6px; margin: 16px 0 8px; }
 article .word .tile { width: 52px; height: 52px; font-size: 27px; border-radius: 14px; }
+
+/* 5-harfli-kelimeler.html */
+#finder { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin: 24px 0; }
+#finder label { font-weight: 600; }
+#finder input { display: block; width: 100%; height: 52px; margin-top: 6px; padding: 0 14px; border: 1.5px solid var(--soft); border-radius: 14px; background: transparent; color: inherit; font: 600 20px Outfit, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+#finder small { display: block; margin-top: 4px; color: var(--soft); font-weight: 400; }
+#found { grid-column: 1 / -1; min-height: 1.5em; margin: 0; font-weight: 600; }
+.letters { display: flex; flex-wrap: wrap; gap: 6px; }
+.letters[hidden] { display: none; }
+.letters a { display: grid; place-items: center; min-width: 44px; height: 44px; border-radius: 12px; font-weight: 600; text-decoration: none; box-shadow: inset 0 0 0 1.5px var(--soft); }
+.words p { line-height: 1.9; word-spacing: .5em; }
+article table { width: 100%; margin: 16px 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+article th, article td { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--soft); text-align: right; }
+article th:first-child, article td:first-child { text-align: left; font-weight: 600; }
+article th { font-size: 14px; }

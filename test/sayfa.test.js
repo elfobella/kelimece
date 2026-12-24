@@ -28,3 +28,8 @@ test('sayfa içi bağlantılar var olan dosyalara gider, başlık ve açıklamal
     seen.add(title);
   }
 });
+
+test('depoda kısayol dosyası yok (GitHub Pages yayını durur)', () => {
+  const list = require('node:child_process').execFileSync('git', ['ls-files', '-s'], { cwd: root, encoding: 'utf8' });
+  assert.deepEqual(list.split('\n').filter((l) => l.startsWith('120000')), []);
+});

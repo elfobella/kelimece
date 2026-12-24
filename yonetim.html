@@ -83,6 +83,7 @@ th:first-child { padding-left: 0; text-align: left; }
 #links button { min-height: 44px; padding: 0 18px; border-radius: 14px; }
 #link-note { overflow-wrap: anywhere; }
 #campaigns, #plus { max-width: 620px; }
+#newyear { min-height: 52px; border-radius: 16px; box-shadow: inset 0 0 0 2px var(--blue); }
 #code-make { margin-top: 20px; }
 #code-copy { min-height: 44px; padding: 0 18px; border-radius: 14px; background: var(--sheet); }
 .code { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -176,6 +177,8 @@ th:first-child { padding-left: 0; text-align: left; }
     <section id="campaigns" hidden>
     <form id="new">
       <h2>Yeni kampanya</h2>
+      <button id="newyear" type="button" class="second wide-button">Yılbaşı kampanyasını hazırla</button>
+      <p>Formu doldurur, hiçbir şey yayımlamaz. Hediyeleri ve saatleri değiştirebilirsin.</p>
       <label for="title">Başlık</label>
       <input id="title" maxlength="40" placeholder="Yılbaşı hediyeleri" required>
       <label for="p1">1. hediye</label><input id="p1" maxlength="60" required>

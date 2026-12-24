@@ -59,6 +59,19 @@ async function start() {
 
 $('random').addEventListener('click', () => { $('word').value = WORDS.answers[Math.floor(Math.random() * WORDS.answers.length)]; });
 
+// Yılbaşı gecesi 20.00'de başlar, 1 Ocak sonunda biter. Artı hediyeleri Kodlar bölümünden verilir.
+$('newyear').addEventListener('click', () => {
+  const now = new Date();
+  const year = now.getMonth() === 0 && now.getDate() === 1 ? now.getFullYear() - 1 : now.getFullYear();
+  $('title').value = 'Yılbaşı hediyeleri';
+  $('p1').value = '1 yıl Kelimece Artı';
+  $('p2').value = $('p3').value = '1 ay Kelimece Artı';
+  $('start').value = local(new Date(Math.max(+new Date(year, 11, 31, 20), +now)));
+  $('end').value = local(new Date(year + 1, 0, 1, 23, 59));
+  $('random').click();
+  say('Form dolu. Kontrol edip “Kampanyayı oluştur”a dokun.');
+});
+
 $('new').addEventListener('submit', async (e) => {
   e.preventDefault();
   const word = K.lower($('word').value.trim());

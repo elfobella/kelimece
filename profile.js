@@ -7,7 +7,7 @@
   if (!Game) return;
   const { save } = Game;
   const $ = (id) => document.getElementById(id);
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const { calm } = globalThis.KelimeceGame;
   const el = (tag, cls = '', text = '') => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;

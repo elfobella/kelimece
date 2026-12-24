@@ -625,9 +625,12 @@ li .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowra
   #strip { height: 46px; }
   #sheet { flex: 1.5 1 0; align-self: end; border-radius: 24px 0 0 0; }
 }
+/* Ayarlar’daki Animasyonlar seçimi cihazın ayarından önce gelir */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before { animation: none !important; transition: none !important; }
+  :root:not([data-motion=on]) * { animation: none !important; transition: none !important; }
+  :root:not([data-motion=on]) *::before { animation: none !important; transition: none !important; }
 }
+:root[data-motion=off] *, :root[data-motion=off] *::before { animation: none !important; transition: none !important; }
 
 .row[hidden] { display: none; }
 .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 12px 0 0; }

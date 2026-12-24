@@ -113,6 +113,11 @@ html:not(.playing) main, html:not(.playing) #go-home, .playing #home, .playing h
 .pair .az { display: flex; align-items: center; gap: 4px; color: var(--lit); font-size: 25px; font-weight: 700; line-height: 1; }
 #home #open-plus { align-items: center; gap: 14px; padding: 16px; background: var(--light, #fff1cc) var(--dark, #382c0e); }
 #open-plus .arti-logo { width: 46px; height: 46px; }
+#home-about { margin: 28px 4px 8px; color: var(--soft); font-size: 15px; line-height: 1.5; }
+#home-about h2 { margin: 0 0 4px; color: var(--ink); font-size: 18px; }
+#home-about p { margin: 0 0 6px; }
+#home-about a { display: inline-block; margin-right: 18px; padding: 10px 0; color: inherit; }
+.uygulama #home-about { display: none; }
 /* Artı üyesinin ana sayfası */
 #plus-mark, #home-games { display: none; }
 @media (max-width: 359px) { .artili h1 { gap: 5px; font-size: 21px; } .artili h1 svg { width: 24px; } .artili header { padding-left: 12px; gap: 2px; } }

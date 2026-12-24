@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://elfobella.github.io/kelimece/</loc></url>
-  <url><loc>https://elfobella.github.io/kelimece/nasil-oynanir.html</loc></url>
-  <url><loc>https://elfobella.github.io/kelimece/5-harfli-kelimeler.html</loc></url>
-  <url><loc>https://elfobella.github.io/kelimece/gizlilik.html</loc></url>
-  <url><loc>https://elfobella.github.io/kelimece/arti-kosullar.html</loc></url>
+  <url><loc>https://elfobella.github.io/kelimece/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elfobella.github.io/kelimece/nasil-oynanir.html</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elfobella.github.io/kelimece/en-iyi-baslangic-kelimesi.html</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elfobella.github.io/kelimece/5-harfli-kelimeler.html</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elfobella.github.io/kelimece/6-harfli-kelimeler.html</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elfobella.github.io/kelimece/7-harfli-kelimeler.html</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elfobella.github.io/kelimece/gizlilik.html</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elfobella.github.io/kelimece/arti-kosullar.html</loc><lastmod>2026-12-24</lastmod></url>
 </urlset>

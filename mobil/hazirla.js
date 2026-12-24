@@ -4,7 +4,7 @@ const path = require('node:path');
 const site = path.join(__dirname, '..');
 const www = path.join(__dirname, 'www');
 // Yönetim, ölçüm raporu ve site haritası uygulamaya girmez.
-const skip = new Set(['yonetim.html', 'admin.js', 'analiz.js', 'sitemap.xml', 'manifest.webmanifest', 'README.md', 'firestore.rules', 'package.json']);
+const skip = new Set(['yonetim.html', '404.html', 'admin.js', 'analiz.js', 'sitemap.xml', 'manifest.webmanifest', 'README.md', 'firestore.rules', 'package.json']);
 
 fs.rmSync(www, { recursive: true, force: true });
 fs.mkdirSync(www);

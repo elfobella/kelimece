@@ -13,7 +13,9 @@
   const LINK = 'https://elfobella.github.io/kelimece/?k=p';
   const Progress = KelimeceProgress;
   const $ = (id) => document.getElementById(id);
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  // Animasyonlar kapalı mı? Ayarlar’da seçilmemişse cihazın ayarı geçerlidir.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = { get matches() { const { motion } = document.documentElement.dataset; return motion ? motion === 'off' : reduced.matches; } };
 
   /* ---------- Durum ---------- */
   const save = {
@@ -599,6 +601,12 @@
     ses('right', 3); // açılınca örnek
     persist();
   });
+  $('set-motion').checked = !calm.matches;
+  $('set-motion').addEventListener('change', (e) => {
+    save.settings.motion = e.target.checked;
+    document.documentElement.dataset.motion = e.target.checked ? 'on' : 'off';
+    persist();
+  });
   $('set-hard').addEventListener('change', (e) => {
     if (e.target.checked && game.guesses.length && !over()) {
       e.target.checked = false;
@@ -632,6 +640,7 @@
 
   /* ---------- Diğer dosyaların kullandıkları ---------- */
   globalThis.KelimeceGame = {
+    calm,
     KEY, save, today, answerOf, toast, petals, start, layout, persist, statsHtml, record, send, olay, animate, tick,
     say: (text) => { if (!$('toast').classList.contains('on')) $('toast').textContent = text; }, // yalnızca ekran okuyucuya
     startPlus, dateOf, ended, atHome,

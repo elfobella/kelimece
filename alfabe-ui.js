@@ -10,7 +10,7 @@
   const TOTAL = A.LETTERS.length;
   const REVEAL = 1700; // yanlışta doğrusunu okuma payı; bu sırada süre durur
   const CHEER = 800;   // doğruda kısa kutlama; tuşa basınca hemen geçilir
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const { calm } = globalThis.KelimeceGame;
   const ses = globalThis.KelimeceSes;
   const Tema = globalThis.KelimeceTema;
 
